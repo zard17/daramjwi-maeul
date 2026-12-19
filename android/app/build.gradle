@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' }
+
+// 웹앱(../../numberforest)을 assets/www 로 복사하고, 서체를 기기 안 파일로 바꾼다.
+def webSrc = file('../..')   // 저장소 루트(웹앱)
+def webOut = layout.buildDirectory.dir('webassets')
+tasks.register('copyWeb', Copy) {
+    from(webSrc) { include 'index.html', 'css/**', 'js/**'
+        filesMatching('index.html') {
+            filter { it.replace('https://fonts.googleapis.com/css2?family=Jua&display=swap', 'fonts/jua.css') }
+        }
+    }
+    from('../fonts') { into 'fonts' }
+    into webOut.map { it.dir('www') }
+    doLast {
+        new File(webOut.get().asFile, 'www/fonts/jua.css').text =
+            "@font-face{font-family:'Jua';src:url('Jua-Regular.ttf') format('truetype');font-display:block}\n"
+    }
+}
+
+android {
+    namespace 'kr.numberforest.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'kr.numberforest.app'
+        minSdk 24
+        targetSdk 35
+        versionCode 10
+        versionName '0.3.2'
+    }
+    buildFeatures { buildConfig true }
+    sourceSets { main { assets.srcDir webOut } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildTypes { release { minifyEnabled false } }
+}
+preBuild.dependsOn 'copyWeb'
+
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }

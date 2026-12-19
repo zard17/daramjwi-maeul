@@ -1,0 +1,17 @@
+{
+  "name": "다람쥐 마을",
+  "short_name": "다람쥐 마을",
+  "description": "만 5세 어린이를 위한 수학·한글 놀이",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#2A2019",
+  "theme_color": "#FFC857",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>다람쥐 마을</title>
+<meta name="claude:search" content="다람쥐 마을은 만 5세 어린이를 위한 수학·한글 놀이 앱입니다. 다람쥐 보리와 숫자숲, 글자뜰 두 마을의 놀이터를 돌며 수 세기, 패턴, 미로, 낱말 쪼개기, 글자 만들기 같은 놀이를 하고 스티커를 모읍니다. 따뜻한 2D 종이 오림 그림이며, 놀이마다 5단계로 조금씩 어려워집니다. 유아 사고력 수학 게임, kids math game.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#FFC857">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="다람쥐 마을">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="fit"><div id="stage" aria-live="polite"></div></div>
+<p id="rotate">기기를 가로로 돌리면 더 크게 볼 수 있어요</p>
+<script type="module" src="js/main.js"></script>
+<script>
+// 홈 화면 웹앱(아이패드 등)에서 인터넷 없이도 열리게 한다. 안드로이드 앱과 미리보기에서는 쓰지 않는다.
+if ('serviceWorker' in navigator && !window.NativeApp && (location.protocol === 'https:' || location.hostname === 'localhost') && window.top === window) { try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {} }
+</script>
+</body>
+</html>
