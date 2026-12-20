@@ -165,8 +165,8 @@ export function stages(root, nav, { zone }) {
   const html = games.map((g, i) => {
     const cur = store.game(g.id).stage, soon = g.comingSoon, played = store.game(g.id).rounds > 0;
     const pulse = !soon && !played && firstNow ? (firstNow = false, ' pulse') : '';
-    const dots = soon || g.free ? '' : `<span class="st" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= cur ? 'on' : ''}"></i>`).join('')}</span>`;
-    return `<button class="node big ${soon ? 'lock' : played ? 'done' : 'now'}${pulse}" ${soon ? 'disabled' : ''} data-game="${g.id}" style="left:${pos[i].x - 62}px;top:${pos[i].y - 62}px" aria-label="${g.name}${soon ? '. 곧 열려요' : g.free ? '. 자유 놀이' : `. 지금 ${cur}단계`}">${art.gameIcon(g, 72)}${dots}<span class="s">${g.name}</span></button>`;
+    const dots = soon || g.free || g.ungraded ? '' : `<span class="st" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= cur ? 'on' : ''}"></i>`).join('')}</span>`;
+    return `<button class="node big ${soon ? 'lock' : played ? 'done' : 'now'}${pulse}" ${soon ? 'disabled' : ''} data-game="${g.id}" style="left:${pos[i].x - 62}px;top:${pos[i].y - 62}px" aria-label="${g.name}${soon ? '. 곧 열려요' : g.ungraded ? '' : g.free ? '. 자유 놀이' : `. 지금 ${cur}단계`}">${art.gameIcon(g, 72)}${dots}<span class="s">${g.name}</span></button>`;
   }).join('');
   root.innerHTML = `<div class="scr" style="background:#FFE9A8">
 <svg aria-hidden="true" width="${W}" height="768" viewBox="0 0 ${W} 768" style="position:absolute;left:0;top:0"><path d="${art.stretch('M0 600 Q300 540 600 590 T1024 570 V768 H0Z', k)}" fill="#8CC66B"/>
@@ -205,7 +205,7 @@ ${art.hill('M0 640 Q300 580 600 630 T1024 610', '#256B4C')}
 ${nextId ? `<button class="btn honey go" style="height:84px;font-size:32px" data-el="next">다음 놀이 ${art.svgIcon(art.I.arrow, 30)}</button>` : `<button class="btn honey go" style="height:84px;font-size:32px" data-el="home">마을에 붙이러 가기 ${art.svgIcon(art.I.arrow, 30)}</button>`}
 <button class="btn paper" style="height:84px;font-size:32px" data-el="again">한 번 더</button></div>
 </div></div>`;
-  speak('참 잘했어! 스티커를 받았어.');
+  if (!game.silent) speak('참 잘했어! 스티커를 받았어.');
   const on = (k, f) => root.querySelector(`[data-el="${k}"]`)?.addEventListener('click', f);
   on('home', () => nav('home')); on('again', () => nav('game', { id: game.id, daily: dailyRun }));
   on('next', () => nav('game', { id: nextId, daily: true }));
@@ -235,12 +235,12 @@ export function bye(root, nav) {
 
 export function parent(root, nav) {
   const s = store.state.settings, rdy = ready();
-  const rows = GAMES.map(g => { const d = store.game(g.id); return `<tr><td>${zoneById(g.zone).name}</td><td>${g.name}</td><td>${g.comingSoon ? '준비 중' : `<span class="bar" role="img" aria-label="${d.stage}단계">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= d.stage ? 'on' : ''}"></i>`).join('')}</span> ${d.stage}단계`}</td><td>${g.comingSoon ? '–' : d.rounds + '판'}</td></tr>`; }).join('');
+  const rows = GAMES.map(g => { const d = store.game(g.id); return `<tr><td>${zoneById(g.zone).name}</td><td>${g.name}</td><td>${g.comingSoon ? '준비 중' : g.ungraded ? '코너 선택' : `<span class="bar" role="img" aria-label="${d.stage}단계">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= d.stage ? 'on' : ''}"></i>`).join('')}</span> ${d.stage}단계`}</td><td>${g.comingSoon ? '–' : d.rounds + '판'}</td></tr>`; }).join('');
   const min = Math.floor(store.playedSec() / 60);
   root.innerHTML = `<div class="scr parent" style="font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',system-ui,sans-serif">
 <div style="display:flex;align-items:center;justify-content:space-between"><h1>보호자 화면 <small style="font-size:16px;opacity:.6;font-family:system-ui,sans-serif">${appVer()}</small></h1><button class="btn" data-el="home" style="height:64px;font-size:22px">${art.svgIcon(art.I.back, 26)} 마을로 돌아가기</button></div>
 <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">
-<div class="card"><h2>지금 레벨</h2><div style="font-size:28px" data-el="level">${store.level(rdy.map(g => g.id))}</div><div style="font-size:16px;color:#6B5546">씨앗 → 새싹 → 나무 → 숲</div></div>
+<div class="card"><h2>지금 레벨</h2><div style="font-size:28px" data-el="level">${store.level(rdy.filter(g => !g.ungraded).map(g => g.id))}</div><div style="font-size:16px;color:#6B5546">씨앗 → 새싹 → 나무 → 숲</div></div>
 <div class="card"><h2>오늘 놀이 시간</h2><div style="font-size:28px">${min}분 <span style="font-size:20px;color:#6B5546">/ ${s.limit}분</span></div></div>
 <div class="card"><h2>모은 스티커</h2><div style="font-size:28px">${store.state.stickers.length}개</div></div></div>
 <div class="card" style="flex:1;min-height:0;overflow:auto"><h2>놀이별 단계</h2><table><thead><tr><th>놀이터</th><th>놀이</th><th>지금 단계</th><th>끝낸 판</th></tr></thead><tbody>${rows}</tbody></table></div>

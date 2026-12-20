@@ -14,10 +14,10 @@ export function nav(name, p = {}) {
   current = name; lastP = p;
   if (name === 'game') {
     const game = byId(p.id);
-    stopGame = playRound(root, game, {
+    stopGame = (game.playRound || playRound)(root, game, {
       fixedStage: p.fixedStage,
       onHome: () => { stopGame = null; nav(p.zone ? 'stages' : 'home', { zone: p.zone }); },
-      onDone: () => { stopGame = null; if (villageOf(game.zone) === 'han') roundDone(); nav('reward', { game, dailyRun: !!p.daily }); },
+      onDone: () => { stopGame = null; if (villageOf(game.zone) === 'han' && !game.ungraded) roundDone(); nav('reward', { game, dailyRun: !!p.daily }); },
       onLimit: () => { stopGame = null; nav('bye'); },
     });
   } else (screens[name] || town[name])(root, nav, p);
