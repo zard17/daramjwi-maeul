@@ -33,14 +33,8 @@ export function playRound(root, game, opts) {
   const $ = k => els[k];
   const stageNow = () => opts.fixedStage || store.game(game.id).stage;
 
-  if (game.visualOnly) {
-    hush();
-    $('again').hidden = true;
-    $('say').disabled = true;
-    $('say').removeAttribute('aria-label');
-  }
   function say(text) {
-    lastSay = text; const b = $('say'); b.innerHTML = game.maskSay ? text.replace(/‘[^’]*’/g, EAR) : text; if (!game.visualOnly) speak(text);
+    lastSay = text; const b = $('say'); b.innerHTML = game.maskSay ? text.replace(/‘[^’]*’/g, EAR) : text; speak(text);
     b.style.fontSize = '31px'; b.style.padding = ''; b.style.bottom = solved ? '130px' : '98px';   // 문제를 풀면 "다음" 버튼이 화면 바닥에서 떨어져 나오도록 말풍선이 자리를 비켜 준다
     if (solved || b.offsetHeight > 124) { b.style.fontSize = '26px'; b.style.padding = '10px 18px'; }
     if (b.offsetHeight > 132) b.style.fontSize = '22px';   // 두 줄을 넘는 말(과 풀고 난 뒤의 말)은 작게 써서 놀이 영역을 가리지 않는다

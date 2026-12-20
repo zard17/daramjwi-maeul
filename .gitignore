@@ -4,6 +4,3 @@ android/build/
 android/app/build/
 android/local.properties
 .DS_Store
-
-# 남편 전용 로컬 문서
-/dad-notes/
