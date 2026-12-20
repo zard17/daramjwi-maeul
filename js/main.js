@@ -13,11 +13,16 @@ export function nav(name, p = {}) {
   if (name === 'game' && store.overLimit()) name = 'bye';
   current = name; lastP = p;
   if (name === 'game') {
-    const game = byId(p.id);
-    stopGame = (game.playRound || playRound)(root, game, {
+    let game = byId(p.id);
+    if (game.chooseAisle && !p.aisle) {
+      game.chooseAisle(root, aisle => nav('game', { ...p, aisle }), () => nav(p.zone ? 'stages' : 'home', { zone: p.zone }));
+      return;
+    }
+    if (p.aisle && game.forAisle) game = game.forAisle(p.aisle);
+    stopGame = playRound(root, game, {
       fixedStage: p.fixedStage,
       onHome: () => { stopGame = null; nav(p.zone ? 'stages' : 'home', { zone: p.zone }); },
-      onDone: () => { stopGame = null; if (villageOf(game.zone) === 'han' && !game.ungraded) roundDone(); nav('reward', { game, dailyRun: !!p.daily }); },
+      onDone: () => { stopGame = null; if (villageOf(game.zone) === 'han' && game.countsForBundle !== false) roundDone(); nav('reward', { game, dailyRun: !!p.daily }); },
       onLimit: () => { stopGame = null; nav('bye'); },
     });
   } else (screens[name] || town[name])(root, nav, p);
