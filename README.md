@@ -18,9 +18,15 @@
 | `index.html`, `css/`, `js/` | 웹앱. 놀이 하나 = `js/games/<id>.js` |
 | `manifest.webmanifest`, `sw.js`, `icons/` | 홈 화면 웹앱(아이패드 등)과 오프라인 캐시. `sw.js`는 `python3 tools/make-sw.py`로 만든다 |
 | `android/` | 안드로이드 앱(WebView로 감싼 것). `cd android && gradle assembleDebug` |
+| `docs/PRD.md` | 무엇을, 누구를 위해, 어떤 원칙으로 만드는가 |
+| `AGENTS.md` | 작업 규칙과 리뷰 기준 (사람·AI 에이전트 공통. `CLAUDE.md`가 이 파일을 가져온다) |
 | `GAMES.md` | 놀이 만드는 법 |
 | `docs/HANGUL_PLAN.md` | 글자뜰 설계와 낱말 목록 |
 | `docs/IPAD.md` | 아이패드에 설치하기 |
+
+## 기여하기
+
+`docs/PRD.md` → `AGENTS.md` → `GAMES.md` 순서로 읽고, 브랜치에서 작업해 PR을 올린다. `main`에 직접 push하지 않는다.
 
 ## 출처
 
