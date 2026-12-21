@@ -27,6 +27,7 @@ import views from './views.js';
 import route from './route.js';
 import floors from './floors.js';
 import build from './build.js';
+import market from './market.js';
 import wpair from './wpair.js';
 import clap from './clap.js';
 import wsplit from './wsplit.js';
@@ -38,7 +39,7 @@ import alike from './alike.js';
 
 export const GAMES = [count, more, sequence, match, rods, split, onemore, addsub, shape, mirror, shadow, diff, hidden,
   weigh, length, order, pattern, missing, sudoku, sort, memory, blocks, views, floors, maze, route, build,
-  wpair, clap, wsplit, samech, swap, make, table, alike];
+  wpair, market, clap, wsplit, samech, swap, make, table, alike];
 export const byId = id => GAMES.find(g => g.id === id);
 // 마을: 숫자숲(수학), 글자뜰(한글). 놀이터(zone)는 v로 마을에 속한다.
 export const VILLAGES = [{ id: 'num', name: '숫자숲', say: '숫자랑 모양 놀이' }, { id: 'han', name: '글자뜰', say: '글자랑 낱말 놀이' }];

@@ -40,6 +40,14 @@ const LIST = [null,
   '포도 토마토 치마 기차 고추 피아노 우유 여우 야구 휴지 코 타조 파 도토리 초 차 카드 파도 치즈 혀 피자 포크 티셔츠',
   '새 개 배 게 해 고래 노래 매미 세모 네모 가게 토끼 아빠 오빠 뽀뽀 까치 코끼리 뿌리 찌개 메뚜기 베개 무지개 지우개 새우 배추 그네 개구리 개미 조개 해바라기 케이크',
   '악어 곰 문 별 달 산 강 공 집 책 눈 손 발 밥 물 꽃 수박 사탕 연필 가방 우산 기린 수건 풍선 김밥 당근'];
+// 기존 그림이 실제로 나타내는 상품의 코너. ‘배’ 그림은 돛단배라 과일로 분류하지 않는다.
+export const marketAisle = Object.fromEntries(Object.entries({
+  과일: '바나나 자두 포도 수박',
+  채소: '오이 무 고구마 가지 고추 파 배추 당근',
+  육류: '고기', 유제품: '우유 치즈', 베이커리: '케이크',
+  놀이: '카드 공 풍선', 생활: '가구 비누 바구니 도마 다리미 휴지 포크 수건 우산',
+  식품: '두부 주스 피자 밥 물 사탕 김밥', 문구: '지도 책 연필 가방',
+}).flatMap(([aisle, list]) => list.split(' ').map(w => [w, aisle])));
 // 모든 낱말: { w: 낱말, b: 묶음(1~6), n: 글자 수 }. 그림이 아직 없는 낱말은 빠진다.
 export const ALL = LIST.flatMap((s, b) => s ? s.split(' ').map(w => ({ w, b, n: w.length })) : []);
 export const hasPic = w => !!PICS[w];
@@ -53,9 +61,13 @@ export const bundle = () => Math.min(MAXB, Math.max(1, han().bundle || 1));
 export const PER_BUNDLE = 8;
 export function roundDone() { const h = han(); h.n = (h.n || 0) + 1; if (h.n >= PER_BUNDLE && bundle() < MAXB) { h.bundle = bundle() + 1; h.n = 0; } store.save(); }
 // 지금 묶음까지의 낱말(받침 없는 것). opts: { min, max 묶음, len: 글자 수 또는 [최소, 최대], batchim: true면 받침 낱말도 }
-export function words({ min = 1, max = bundle(), len, batchim = false } = {}) {
+export function words({ min = 1, max = bundle(), len, batchim = false, market = false } = {}) {
   const [l0, l1] = Array.isArray(len) ? len : len ? [len, len] : [1, 9];
-  return WORDS().filter(x => ((x.b >= min && x.b <= max) || (batchim && x.b === 6)) && x.n >= l0 && x.n <= l1).map(x => x.w);
+  const letters = market && { c: cons(max), v: vows(max) };
+  return WORDS().filter(x => ((x.b >= min && x.b <= max) || (batchim && x.b === 6)) && x.n >= l0 && x.n <= l1)
+    .filter(x => !market || (marketAisle[x.w] && [...x.w].every(ch => {
+      const { c, v } = split(ch); return letters.c.includes(c) && letters.v.includes(v);
+    }))).map(x => x.w);
 }
 // 낱말 n개를 겹치지 않게 뽑는다. 지금 묶음의 낱말이 세 배 더 잘 나온다.
 export function pickWords(rng, n, opts = {}) {
