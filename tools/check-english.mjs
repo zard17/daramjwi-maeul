@@ -12,12 +12,14 @@ for (const { w, ko } of WORDS) {
 for (let stage = 1; stage <= 5; stage++) {
   const pool = targets(stage), fresh = pool.filter(w => stage === 5 || lvOf[w] === stage), slots = {}, count = {}, rng = makeRng(stage * 97);
   need(fresh.length >= 6, `${stage}단계: 새 정답 낱말 ${fresh.length}개`);
+  need(!pool.includes('shell'), `${stage}단계: 듣기 버튼과 같은 조개가 정답`);
   for (const w of pool) for (const s of optionSets(w, stage)) {
     const all = [w, ...s];
     need(new Set(all).size === (stage === 5 ? 4 : 3), `${stage}단계 ${all}: 보기 수`);
     need(all.every(x => stage === 5 || lvOf[x] <= stage), `${stage}단계 ${all}: 아직 안 배운 철자`);
     need(s[0][0] === w[0] && end(s[0]) !== end(w), `${stage}단계 ${all}: 첫 글자 짝`);
     need(end(s[1]) === end(w), `${stage}단계 ${all}: 끝소리 짝`);
+    if (stage === 5) { const [a, b] = [parts(w), parts(s[2])]; need(a[0] === b[0] && a[1] !== b[1] && a[2] === b[2], `${stage}단계 ${all}: 모음만 다른 짝`); }
     need(!all.some((a, i) => all.some((b, j) => i < j && alike(a, b))), `${stage}단계 ${all}: 헷갈리는 그림`);
   }
   const N = 3000;

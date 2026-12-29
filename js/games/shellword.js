@@ -23,7 +23,7 @@ const BASKET = `<path d="M30 60 Q30 6 100 6 Q170 6 170 60" stroke-width="12"/><p
 export default {
   id: 'shellword', zone: 'shell', name: '조개 단어 찾기', comingSoon: true,   // 영어섬을 여는 PR에서 이 표시를 지운다
   iconArt: `<g transform="scale(.48)" stroke-width="6">${SHELL}</g>`,
-  key: p => `${p.stage}:${p.w}`,
+  key: p => p.w,
   generate(stage, rng) {
     const w = pickWord(stage, rng);
     return { stage, w, options: pickOptions(w, stage, rng), skill: skillOf(w), item: w, mode: 'read' };
@@ -49,10 +49,10 @@ export default {
     });
     const right = cards[p.options.indexOf(p.w)], live = () => cards.filter(b => !b.disabled && b !== right);
     const dim = b => { b.disabled = true; b.style.background = '#EFE6D8'; b.style.opacity = '.45'; };
-    // 남은 오답과 다른 글자(첫소리·모음·끝소리 가운데)에 색과 밑줄
+    // 남은 오답과 다른 글자에 색과 밑줄. 첫소리는 글자마다, 모음과 끝소리는 통째로 견준다
     function mark() {
       const a = parts(p.w), other = live()[0], o = other && parts(other.dataset.w); let i = 0;
-      a.forEach((s, k) => { for (let j = 0; j < s.length; j++, i++) { const on = !!o && s !== o[k]; letters[i].style.background = on ? C.HONEY : ''; letters[i].style.borderBottomColor = on ? C.BERRY : 'transparent'; } });
+      a.forEach((s, k) => { for (let j = 0; j < s.length; j++, i++) { const on = !!o && (k ? s !== o[k] : s[j] !== o[0][j]); letters[i].style.background = on ? C.HONEY : ''; letters[i].style.borderBottomColor = on ? C.BERRY : 'transparent'; } });
       marked = !!o;
     }
     function tap(w, b) {

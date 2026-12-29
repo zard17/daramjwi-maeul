@@ -17,6 +17,9 @@ const SAME = { hat: '모자', bag: '가방', map: '지도', dog: '개', fox: '�
 // 그림만 보면 서로 바꿔 불러도 되는 낱말. 한 문제의 보기에 함께 넣지 않는다.
 const ALIKE = ['hat cap', 'pan pot', 'mug cup jug', 'fin fish', 'ship sub', 'truck bus', 'bag box'].map(s => s.split(' '));
 
+// 듣기 버튼이 조개 그림이라, 정답으로 내면 글 옆에 정답 그림이 있게 된다. 오답으로만 쓴다.
+const EAR = 'shell';
+
 // 낱말을 첫소리 · 모음 · 끝소리로 나눈다: ship → ['sh', 'i', 'p']
 export const parts = w => w.match(/^([^aeiou]*)([aeiou])(.*)$/).slice(1);
 const rime = w => parts(w).slice(1).join('');
@@ -47,7 +50,7 @@ export function optionSets(w, stage) {
 }
 // 그 단계에서 정답이 될 수 있는 낱말(첫 글자 짝과 끝소리 짝이 모두 있는 것만)
 const pools = {};
-export const targets = stage => pools[stage] ||= WORDS.filter(x => (stage === 5 || x.lv <= stage) && optionSets(x.w, stage).length).map(x => x.w);
+export const targets = stage => pools[stage] ||= WORDS.filter(x => x.w !== EAR && (stage === 5 || x.lv <= stage) && optionSets(x.w, stage).length).map(x => x.w);
 
 // 정답 낱말 하나. 그 단계의 새 낱말이 세 배, 아직 익히지 못한 스킬이 최대 세 배 더 잘 나온다.
 const NEED = { unseen: 3, learning: 3, practicing: 2, secure: 1 };
