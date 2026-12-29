@@ -1,4 +1,5 @@
-// 미로 찾기 — 보리를 도토리까지 데려가는 덤불 미로. 옆 칸을 차례로 누르면 길이 칠해지고, 지나온 칸을 누르면 되돌아간다.
+// 미로 찾기 — 보리를 도토리까지 데려가는 덤불 미로. 보리에서 가고 싶은 쪽을 누르면 꺾이는 곳·갈림길까지 쭉 가며 길이 칠해지고, 온 쪽을 누르면 되돌아간다.
+// 폰에서는 칸이 6mm쯤으로 작아서, 칸을 정확히 누르지 않아도 되게 미로 양옆까지 어디를 눌러도 방향으로 읽는다. 갈 수 있는 쪽은 화살표로 보여 준다.
 // 단계: 1) 3×3 외길  2) 4×4 갈림길 1~2개  3) 5×5 막다른 길 여러 개  4) 6×6  5) 5×5·6×6에 열쇠와 문 (열쇠를 주워야 문을 지난다)
 // 미로는 칸마다 뚫린 쪽을 비트로 적는다 (위 1, 오른쪽 2, 아래 4, 왼쪽 8). 0인 칸은 빽빽한 덤불.
 import * as art from '../art.js';
@@ -127,7 +128,7 @@ export default {
     const n = p.n, s = CELL[n], W = n * s, x0 = Math.round(512 - W / 2), y0 = Math.round(MID_Y - W / 2);
     const cx = c => x0 + (c % n) * s + s / 2, cy = c => y0 + Math.floor(c / n) * s + s / 2;
     const k = s / 100, FLOOR = '#F6E7C3';
-    let path = [p.start], hasKey = false, doorOpen = false, hinted = [];
+    let path = [p.start], hasKey = false, doorOpen = false, hinted = [], last = null;   // last: 바로 앞에 누른 자리와 간 쪽
 
     // 덤불 벽: 뚫리지 않은 칸 사이마다 선을 긋는다 (덤불 칸끼리는 이어 붙인다)
     let wall = `M${x0} ${y0}H${x0 + W}V${y0 + W}H${x0}Z`, bush = '';
@@ -152,17 +153,23 @@ ${p.key >= 0 ? at(p.key, keyArt, 'data-el="key"') : ''}
 </svg>`;
     const $ = name => el.querySelector(`[data-el="${name}"]`);
 
+    // 미로 둘레까지 넓게 받는 터치 판. 칸 버튼 아래에 깐다
+    const pad = h(`<div aria-hidden="true" style="position:absolute;left:-338px;top:112px;width:1700px;height:436px"></div>`);
+    pad.addEventListener('click', steer); el.append(pad);
     const cells = Array.from({ length: n * n }, (_, c) => {
       const x = c % n, y = (c - x) / n;
       const what = c === p.goal ? ', 도토리' : c === p.key ? ', 열쇠' : c === p.door ? ', 문' : !p.open[c] ? ', 덤불' : c === p.start ? ', 출발' : '';
       const b = h(`<button aria-label="${y + 1}째 줄 ${x + 1}째 칸${what}" data-c="${c}" data-w="${p.open[c]}" style="position:absolute;left:${x0 + x * s}px;top:${y0 + y * s}px;width:${s}px;height:${s}px;background:transparent;border:0;border-radius:${Math.round(s * .24)}px;padding:0;display:flex;align-items:center;justify-content:center"></button>`);
-      b.addEventListener('click', () => tap(c)); el.append(b); return b;
+      b.addEventListener('click', e => { if (e.detail && !hinted.includes(b)) steer(e); else { last = { x: e.clientX, y: e.clientY, t: e.timeStamp, d: null }; tap(c); } });   // 키보드로 누르거나 힌트 별을 누르면 그 칸으로
+      el.append(b); return b;
     });
     const aw = Math.round(s * .6);
     el.append(h(`<div class="abs" style="left:${cx(p.goal) - aw / 2}px;top:${cy(p.goal) - aw / 2}px;width:${aw}px;height:${aw}px;pointer-events:none">${art.acorn(aw)}</div>`));
     const bw = Math.round(s * .68), bh = Math.round(bw * 140 / 124);
     const bori = h(`<div class="abs" data-el="bori" style="width:${bw}px;height:${bh}px;pointer-events:none;transition:left .18s,top .18s">${art.bori(bw)}<svg data-el="held" aria-hidden="true" width="${Math.round(bw * .6)}" viewBox="-32 -17 66 34" style="position:absolute;right:${-Math.round(bw * .3)}px;bottom:0;display:none" fill="none" stroke="${C.INK}" stroke-width="3.5" stroke-linejoin="round">${keyArt.replace(FLOOR, '#fff')}</svg></div>`);
     el.append(bori);
+    const arrows = h(`<svg aria-hidden="true" width="1024" height="768" viewBox="0 0 1024 768" style="position:absolute;left:0;top:0;pointer-events:none" stroke="${C.INK}" stroke-width="3" stroke-linejoin="round"></svg>`);
+    el.append(arrows);
     const again = h(`<button class="btn honey abs" data-el="again" aria-label="처음부터 다시 하기" style="left:676px;top:616px">${art.svgIcon('M4 12a8 8 0 1 0 3-6.2M4 4v5h5', 32)} 처음부터</button>`);
     el.append(again);
 
@@ -172,6 +179,7 @@ ${p.key >= 0 ? at(p.key, keyArt, 'data-el="key"') : ''}
         (path.length > 1 ? `<polyline points="${pts}" stroke-width="${lw + 7}"/><polyline points="${pts}" stroke="${C.HONEY}" stroke-width="${lw}"/>` : '');
       const cur = path[path.length - 1];
       bori.style.left = `${cx(cur) - bw / 2}px`; bori.style.top = `${cy(cur) - bh / 2 - 2}px`;
+      arrows.innerHTML = cur === p.goal ? '' : DIRS.filter(d => p.open[cur] & d[2]).map(([dx, dy]) => `<g transform="translate(${cx(cur) + dx * s * .56} ${cy(cur) + dy * s * .56}) rotate(${Math.atan2(dy, dx) * 180 / Math.PI}) scale(${s / 82})"><circle r="16" fill="#fff"/><path d="M-5 -8 L9 0 L-5 8 Z" fill="${C.BERRY}"/></g>`).join('');
       if (p.key >= 0) { $('key').style.display = hasKey ? 'none' : ''; $('held').style.display = hasKey ? '' : 'none'; }
       if (p.door >= 0) { $('doorshut').style.display = doorOpen ? 'none' : ''; $('dooropen').style.display = doorOpen ? '' : 'none'; }
     }
@@ -184,6 +192,29 @@ ${p.key >= 0 ? at(p.key, keyArt, 'data-el="key"') : ''}
       const bit = DIRS.find(d => d[0] === dx && d[1] === dy)[2], out = [];
       for (let t = cur; t !== c;) { if (!(p.open[t] & bit)) return null; t += dx + dy * n; out.push(t); }
       return out;
+    }
+    // 누른 곳이 보리의 어느 쪽인지 보고, 뚫린 쪽 가운데 가장 가까운 쪽으로 간다
+    function steer(e) {
+      if (api.solved) return;
+      const b = pad.getBoundingClientRect(), z = b.width / 1700, cur = path[path.length - 1], from = path[path.length - 2];
+      const dx = (e.clientX - b.left) / z - 338 - cx(cur), dy = (e.clientY - b.top) / z + 112 - cy(cur), len = Math.hypot(dx, dy);
+      if (len < s * .3) return;   // 보리를 눌렀다
+      const score = q => q.near - (cur + q.d[0] + q.d[1] * n === from ? .15 : 0);   // 대각선으로 애매하게 눌렀으면 온 쪽보다 앞으로
+      const [go] = DIRS.filter(d => p.open[cur] & d[2]).map(d => ({ d, near: (d[0] * dx + d[1] * dy) / len })).sort((a, b) => score(b) - score(a));
+      // 같은 자리를 빠르게 두 번 눌렀는데 보리가 이미 지나쳐 다른 쪽이 됐으면 넘긴다 (방금 간 길을 되돌아가지 않게)
+      const twice = last && e.timeStamp - last.t < 500 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < s * z * .5;
+      if (twice && (go.d !== last.d || go.near < .5)) return;
+      clearHint();
+      if (go.near < .5) { shake(); api.say('거긴 막혔어. 화살표가 있는 쪽을 눌러 봐!'); return; }
+      last = { x: e.clientX, y: e.clientY, t: e.timeStamp, d: go.d };
+      run(go.d);
+    }
+    function run([dx, dy, bit]) {   // 꺾이는 곳, 갈림길, 막다른 길, 열쇠, 문, 도토리에서 멈춘다
+      for (;;) {
+        const c = path[path.length - 1] + dx + dy * n;
+        if (step(c) === false || api.solved) return;
+        if (c === p.key || c === p.door || degree(p.open[c]) !== 2 || !(p.open[c] & bit)) return;
+      }
     }
     function tap(c) {
       if (api.solved) return;
@@ -212,7 +243,7 @@ ${p.key >= 0 ? at(p.key, keyArt, 'data-el="key"') : ''}
       if (c === p.door && !doorOpen) { doorOpen = true; draw(); api.say('철컥! 문이 열렸어.'); return; }
       draw();
       if (c === p.goal) { again.disabled = true; api.correct('도착! 보리가 도토리를 찾았어!'); return; }
-      if (degree(p.open[c]) === 1 && c !== p.key) api.say('막다른 길이네! 지나온 칸을 눌러서 돌아가자.');
+      if (degree(p.open[c]) === 1 && c !== p.key) api.say('막다른 길이네! 화살표 쪽으로 돌아가자.');
     }
     again.addEventListener('click', () => {
       if (api.solved) return;
@@ -229,6 +260,6 @@ ${p.key >= 0 ? at(p.key, keyArt, 'data-el="key"') : ''}
       api.say(path.includes(route[1]) ? (path[path.length - 1] === p.key ? '열쇠를 주웠으니 별이 뜬 칸으로 돌아가자!' : '이쪽은 길이 없어. 별이 뜬 칸으로 돌아가자!') : p.key >= 0 && !hasKey ? '열쇠부터 줍자. 별이 뜬 칸을 눌러 봐!' : '별이 뜬 칸을 눌러 봐!');
     });
     draw();
-    api.say(p.key >= 0 ? '열쇠를 줍고 문을 지나 도토리까지 가자!' : '보리를 도토리까지 데려다 줘! 옆 칸을 차례로 눌러 봐.');
+    api.say(p.key >= 0 ? '열쇠를 줍고 문을 지나 도토리까지 가자!' : '보리를 도토리까지 데려다 줘! 화살표 쪽을 눌러 봐.');
   },
 };
