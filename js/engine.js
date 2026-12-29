@@ -15,7 +15,8 @@ export function playRound(root, game, opts) {
   const rng = makeRng(opts.seed);
   const seen = lastKeys[game.id] ? [lastKeys[game.id]] : [];
   const ROUNDS = game.rounds || ROUND;   // 자유 놀이는 rounds: 1
-  let idx = 0, cleanup = null, lastSay = '', hint = null, wrongs = 0, solved = false, over = false;
+  // 풀던 판이 있으면 그 자리부터 잇는다(홈으로 나갔거나, 놀이 시간이 끝났거나, 앱을 닫았을 때). fixedStage(점검용)는 기록하지 않는다
+  let idx = opts.fixedStage ? 0 : Math.min(store.game(game.id).at || 0, ROUNDS - 1), cleanup = null, lastSay = '', hint = null, wrongs = 0, solved = false, over = false;
   root.innerHTML = `<div class="scr">
 <div class="col"><div class="layer" data-el="layer"></div>
 <div class="abs" style="left:22px;top:606px;pointer-events:none">${art.bori(124)}</div>
@@ -64,6 +65,7 @@ export function playRound(root, game, opts) {
         if (solved) return; solved = true;
         say(text || '맞아! 참 잘했어!');
         if (!opts.fixedStage && !game.free) store.recordProblem(game.id, wrongs);
+        if (!opts.fixedStage) store.keepPlace(game.id, Math.min(idx + 1, ROUNDS - 1));
         drawBar(); const n = $('next'); n.hidden = false; n.classList.add('go'); n.focus({ preventScroll: true });
       },
     };
@@ -77,13 +79,15 @@ export function playRound(root, game, opts) {
   }
   function end() { over = true; hush(); if (cleanup) { try { cleanup(); } catch (e) {} } }
 
-  $('home').addEventListener('click', () => { end(); opts.onHome(); });
+  function finish() { end(); store.finishRound(game.id, game.zone); opts.onDone({ game, stage: stageNow() }); }
+  // 마지막 문제까지 풀고 "다음" 대신 홈을 눌러도 스티커를 받는다
+  $('home').addEventListener('click', () => { if (solved && idx + 1 >= ROUNDS) { finish(); return; } end(); opts.onHome(); });
   $('again').addEventListener('click', () => lastSay && say(lastSay));
   $('say').addEventListener('click', () => lastSay && say(lastSay));   // 말풍선을 눌러도 다시 들려준다
   $('hint').addEventListener('click', () => { if (!solved) runHint(); });
   $('next').addEventListener('click', () => {
     idx++;
-    if (idx >= ROUNDS) { end(); store.finishRound(game.id, game.zone); opts.onDone({ game, stage: stageNow() }); return; }
+    if (idx >= ROUNDS) { finish(); return; }
     if (store.overLimit()) { end(); opts.onLimit(); return; }
     start();
   });

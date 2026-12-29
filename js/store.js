@@ -20,7 +20,9 @@ export function recordProblem(id, wrongs) {
   else { g.streak = 0; if (wrongs >= 2) { g.stuck++; if (g.stuck >= 2) { g.stuck = 0; if (g.stage > 1) { g.stage--; changed = 'down'; } } } }
   save(); return changed;
 }
-export function finishRound(id, zone) { game(id).rounds++; state.stickers.push({ game: id, zone, date: today() }); for (const d of Object.values(DAILY).map(k => state[k])) if (d.date === today() && d.ids.includes(id) && !d.done.includes(id)) d.done.push(id); save(); }
+// 풀던 판의 자리: at = 그 판에서 이미 끝낸 문제 수. 한 판을 끝내면 0으로 돌아간다.
+export function keepPlace(id, at) { game(id).at = at; save(); }
+export function finishRound(id, zone) { const g = game(id); g.rounds++; g.at = 0; state.stickers.push({ game: id, zone, date: today() }); for (const d of Object.values(DAILY).map(k => state[k])) if (d.date === today() && d.ids.includes(id) && !d.done.includes(id)) d.done.push(id); save(); }
 export const LEVELS = ['씨앗', '새싹', '나무', '숲'];
 export function level(ids) { const st = ids.map(id => game(id).stage); const avg = st.length ? st.reduce((a, b) => a + b, 0) / st.length : 1; return LEVELS[avg < 2 ? 0 : avg < 3 ? 1 : avg < 4 ? 2 : 3]; }
 export function playedSec() { if (state.time.date !== today()) state.time = { date: today(), sec: 0 }; return state.time.sec; }
