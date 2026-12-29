@@ -66,7 +66,7 @@ export default {
       const x = live();
       if (x.length > 1 || (x.length && marked)) dim(api.rng.pick(x));
       mark();
-      if (marked) api.say('노란 글자를 잘 봐! 어떤 물건일까?');
+      if (marked) api.say('색칠한 글자를 잘 봐! 어떤 물건일까?');
       else { right.classList.add('pulse'); api.say('반짝이는 물건을 눌러 봐!'); }
     });
     api.say('글자를 읽고 맞는 물건을 찾아봐!');
