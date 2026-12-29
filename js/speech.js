@@ -27,7 +27,7 @@ function enVoice() {
 export function hasKorean() {
   if (!state.settings.voice) return false;
   try {
-    const n = native(); if (n) return !!n.ready();
+    const n = native(); if (n) return !!n.ready() || performance.now() < 5000;   // 앱을 켠 직후에는 음성 엔진이 아직 켜지는 중일 수 있다(아직 모름)
     const ss = web(); if (!ss) return false;
     const vs = ss.getVoices(); return !vs.length || vs.some(v => /^ko\b/i.test(tag(v)));
   } catch (e) { return true; }
