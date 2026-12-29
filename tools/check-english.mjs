@@ -1,0 +1,29 @@
+// 영어섬 낱말 검사. 낱말이나 그림을 고친 뒤 돌린다: node --experimental-default-type=module tools/check-english.mjs
+import { WORDS, inner, parts, targets, optionSets, pickWord, pickOptions, alike } from '../js/english/words.js';
+import { makeRng } from '../js/rng.js';
+const bad = [], need = (ok, msg) => { if (!ok) bad.push(msg); };
+const lvOf = Object.fromEntries(WORDS.map(x => [x.w, x.lv])), end = w => parts(w).slice(1).join('');
+need(new Set(WORDS.map(x => x.w)).size === WORDS.length, '같은 낱말이 두 번 있음');
+need(new Set(WORDS.map(x => x.ko)).size === WORDS.length, '뜻이 같은 낱말이 있음');
+for (const { w, ko } of WORDS) {
+  need(/^[a-z]+$/.test(w) && /^[가-힣 ]+$/.test(ko), `${w}: 적은 모양`);
+  need(inner(w), `${w}: 그림 없음`); need(!/<text/.test(inner(w) || ''), `${w}: 그림에 글자`);
+}
+for (let stage = 1; stage <= 5; stage++) {
+  const pool = targets(stage), fresh = pool.filter(w => stage === 5 || lvOf[w] === stage), slots = {}, count = {}, rng = makeRng(stage * 97);
+  need(fresh.length >= 6, `${stage}단계: 새 정답 낱말 ${fresh.length}개`);
+  for (const w of pool) for (const s of optionSets(w, stage)) {
+    const all = [w, ...s];
+    need(new Set(all).size === (stage === 5 ? 4 : 3), `${stage}단계 ${all}: 보기 수`);
+    need(all.every(x => stage === 5 || lvOf[x] <= stage), `${stage}단계 ${all}: 아직 안 배운 철자`);
+    need(s[0][0] === w[0] && end(s[0]) !== end(w), `${stage}단계 ${all}: 첫 글자 짝`);
+    need(end(s[1]) === end(w), `${stage}단계 ${all}: 끝소리 짝`);
+    need(!all.some((a, i) => all.some((b, j) => i < j && alike(a, b))), `${stage}단계 ${all}: 헷갈리는 그림`);
+  }
+  const N = 3000;
+  for (let i = 0; i < N; i++) { const w = pickWord(stage, rng), o = pickOptions(w, stage, rng), k = o.indexOf(w); need(k >= 0, `${stage}단계 ${w}: 정답 없음`); slots[k] = (slots[k] || 0) + 1; count[w] = (count[w] || 0) + 1; }
+  const top = Math.max(...Object.values(slots)) / N; need(top < (stage === 5 ? .32 : .4), `${stage}단계: 정답 자리 쏠림 ${top}`);
+  console.log(`${stage}단계 정답 ${pool.length}개(새 낱말 ${fresh.length}개): ${fresh.join(' ')} | 자리 ${Object.values(slots)} | 가장 잦은 낱말 ${(Math.max(...Object.values(count)) / N * 100).toFixed(0)}%`);
+}
+console.log(`낱말 ${WORDS.length}개.`, bad.length ? `문제 ${bad.length}개:\n${[...new Set(bad)].join('\n')}` : '문제 없음');
+process.exit(bad.length ? 1 : 0);
