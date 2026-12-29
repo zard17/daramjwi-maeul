@@ -85,7 +85,6 @@ button:focus-visible{outline:4px solid var(--forest);outline-offset:3px}
 .parent table{width:100%;border-collapse:collapse;font-size:17px}
 .parent td,.parent th{padding:3px 8px;text-align:left;font-weight:400;border-bottom:1px solid #EADFCB}
 .parent th{color:#6B5546}
-.bar{display:inline-flex;gap:4px;vertical-align:middle}.bar i{width:22px;height:14px;border-radius:4px;border:2px solid var(--ink);background:#fff}.bar i.on{background:var(--honey)}
 .seg{display:flex;gap:8px}
 .seg button,.tog{min-width:72px;height:64px;border-radius:20px;border:3px solid var(--ink);background:#fff;font-size:22px;padding:0 12px;white-space:nowrap}
 .seg button[aria-pressed=true],.tog[aria-pressed=true]{background:var(--forest);color:#fff}

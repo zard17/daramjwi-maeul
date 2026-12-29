@@ -22,6 +22,8 @@ export function recordProblem(id, wrongs, helped = false) {
   else { g.streak = 0; if (wrongs >= 2) { g.stuck++; if (g.stuck >= 2) { g.stuck = 0; if (g.stage > 1) { g.stage--; changed = 'down'; } } } }
   save(); return changed;
 }
+// 보호자가 단계를 직접 고름. 이어 온 기록을 비워, 고른 단계에서 자동 난이도가 새로 시작한다.
+export function setStage(id, stage) { const g = game(id); g.stage = stage; g.streak = 0; g.stuck = 0; save(); }
 export function finishRound(id, zone) { game(id).rounds++; state.stickers.push({ game: id, zone, date: today() }); for (const d of Object.values(DAILY).map(k => state[k])) if (d.date === today() && d.ids.includes(id) && !d.done.includes(id)) d.done.push(id); save(); }
 // 영어 스킬 기록: 스킬마다 서로 다른 문항 최근 8개만. i 문항, m 'read' 읽기 | 'listen' 듣기, ok 도움 없이 한 번에 맞힘, h 도움 받음, r 몇 번째 판인지, d 날짜
 export const SKILL_KEEP = 8;
