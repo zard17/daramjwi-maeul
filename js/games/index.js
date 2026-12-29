@@ -35,13 +35,20 @@ import swap from './swap.js';
 import make from './make.js';
 import table from './table.js';
 import alike from './alike.js';
+import { roundDone } from '../hangul.js';
 
 export const GAMES = [count, more, sequence, match, rods, split, onemore, addsub, shape, mirror, shadow, diff, hidden,
   weigh, length, order, pattern, missing, sudoku, sort, memory, blocks, views, floors, maze, route, build,
   wpair, clap, wsplit, samech, swap, make, table, alike];
 export const byId = id => GAMES.find(g => g.id === id);
 // 마을: 숫자숲(수학), 글자뜰(한글). 놀이터(zone)는 v로 마을에 속한다.
-export const VILLAGES = [{ id: 'num', name: '숫자숲', say: '숫자랑 모양 놀이' }, { id: 'han', name: '글자뜰', say: '글자랑 낱말 놀이' }];
+// sky·hills: 홈 배경색(하늘, [뒤 언덕, 앞 언덕]). probe: 처음 들어갈 때 한 번 여는 화면(store.state[id].probed로 기억). onRound: 한 판을 끝낼 때마다 부를 일.
+// 마을을 더할 때: 여기 한 줄, 아래 ZONES, store.js의 DAILY 한 줄, town.js의 SCENE 그림. probe를 쓰면 store.js의 defaults에 그 마을 자리({ probed: false })도 필요하다.
+export const VILLAGES = [
+  { id: 'num', name: '숫자숲', say: '숫자랑 모양 놀이', sky: '#CFEAF5', hills: ['#A9D58A', '#8CC66B'] },
+  { id: 'han', name: '글자뜰', say: '글자랑 낱말 놀이', sky: '#FFE9C9', hills: ['#D3E6A4', '#B1D680'], probe: 'probe', onRound: roundDone },
+];
+export const villageById = id => VILLAGES.find(v => v.id === id) || VILLAGES[0];
 export const ZONES = [
   { id: 'num', label: '세기', name: '수 세기', place: '열매 가게', icon: 'num', roof: C.BERRY, x: 70, y: 150 },
   { id: 'op', label: '더하기', name: '더하기·빼기', place: '도토리 창고', icon: 'op', roof: C.HONEY, x: 300, y: 92 },

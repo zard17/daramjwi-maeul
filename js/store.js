@@ -1,6 +1,9 @@
 // 저장소. localStorage가 없거나 막혀 있으면 메모리에만 둔다 (그 경우 새로 열면 처음부터).
 const KEY = 'numberforest.v1';
-const defaults = () => ({ games: {}, stickers: [], daily: { date: '', ids: [], done: [] }, time: { date: '', sec: 0 }, settings: { limit: 15, voice: true }, village: '', han: { bundle: 1, n: 0, probed: false }, dailyHan: { date: '', ids: [], done: [] } });
+// 마을별 '오늘의 놀이'가 저장되는 자리. 이미 쓰는 기기의 기록이 이 이름으로 남아 있으므로 바꾸지 않는다.
+export const DAILY = { num: 'daily', han: 'dailyHan' };
+const noDaily = () => ({ date: '', ids: [], done: [] });
+const defaults = () => ({ games: {}, stickers: [], time: { date: '', sec: 0 }, settings: { limit: 15, voice: true }, village: '', han: { bundle: 1, n: 0, probed: false }, ...Object.fromEntries(Object.values(DAILY).map(k => [k, noDaily()])) });
 function load() { try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 export const state = defaults();
 { const l = load(); if (l && typeof l === 'object') for (const k of Object.keys(state)) if (l[k] != null) state[k] = (Array.isArray(state[k]) || typeof state[k] !== 'object') ? l[k] : { ...state[k], ...l[k] }; }
@@ -17,7 +20,7 @@ export function recordProblem(id, wrongs) {
   else { g.streak = 0; if (wrongs >= 2) { g.stuck++; if (g.stuck >= 2) { g.stuck = 0; if (g.stage > 1) { g.stage--; changed = 'down'; } } } }
   save(); return changed;
 }
-export function finishRound(id, zone) { game(id).rounds++; state.stickers.push({ game: id, zone, date: today() }); for (const d of [state.daily, state.dailyHan]) if (d.date === today() && d.ids.includes(id) && !d.done.includes(id)) d.done.push(id); save(); }
+export function finishRound(id, zone) { game(id).rounds++; state.stickers.push({ game: id, zone, date: today() }); for (const d of Object.values(DAILY).map(k => state[k])) if (d.date === today() && d.ids.includes(id) && !d.done.includes(id)) d.done.push(id); save(); }
 export const LEVELS = ['씨앗', '새싹', '나무', '숲'];
 export function level(ids) { const st = ids.map(id => game(id).stage); const avg = st.length ? st.reduce((a, b) => a + b, 0) / st.length : 1; return LEVELS[avg < 2 ? 0 : avg < 3 ? 1 : avg < 4 ? 2 : 3]; }
 export function playedSec() { if (state.time.date !== today()) state.time = { date: today(), sec: 0 }; return state.time.sec; }
