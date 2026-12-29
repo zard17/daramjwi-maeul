@@ -1,5 +1,5 @@
 // 영어섬 낱말 검사. 낱말이나 그림을 고친 뒤 돌린다: node --experimental-default-type=module tools/check-english.mjs
-import { WORDS, inner, parts, targets, optionSets, pickWord, pickOptions, alike } from '../js/english/words.js';
+import { WORDS, inner, parts, targets, optionSets, pickWord, pickOptions, alike, skillOf } from '../js/english/words.js';
 import { makeSentence, text, tokens, koOf, OBJS, PLACES } from '../js/english/sentences.js';
 import { scene, canTint } from '../js/english/scenes.js';
 import { makeRng } from '../js/rng.js';
@@ -31,6 +31,10 @@ for (let stage = 1; stage <= 5; stage++) {
   const top = Math.max(...Object.values(slots)) / N; need(top < (stage === 5 ? .32 : .4), `${stage}단계: 정답 자리 쏠림 ${top}`);
   console.log(`${stage}단계 정답 ${pool.length}개(새 낱말 ${fresh.length}개): ${fresh.join(' ')} | 자리 ${Object.values(slots)} | 익숙한 낱말 ${(known * 100).toFixed(0)}% | 가장 잦은 낱말 ${(Math.max(...Object.values(count)) / N * 100).toFixed(0)}%`);
 }
+// 스킬을 '익힘'으로 보려면 서로 다른 문항이 다섯 개 있어야 한다(store.js의 skillState)
+const bySkill = {}; for (let s = 1; s <= 5; s++) for (const w of targets(s)) (bySkill[skillOf(w)] ||= new Set()).add(w);
+for (const k of new Set(WORDS.map(x => x.skill))) need(bySkill[k]?.size >= 5, `${k}: 정답이 되는 낱말 ${bySkill[k]?.size || 0}개`);
+console.log(Object.entries(bySkill).map(([k, v]) => `${k} ${v.size}개`).join(', '));
 // 문장
 for (const s of [2, 5]) for (const w of OBJS[s]) need(canTint(w), `${w}: 색을 바꿔 그릴 수 없음`);
 for (const w of [...Object.values(OBJS).flat(), ...Object.keys(PLACES)]) { need(lvOf[w], `${w}: 낱말 목록에 없음`); need(knowOf[w], `${w}: 낯선 낱말이 문장에 나옴`); }
