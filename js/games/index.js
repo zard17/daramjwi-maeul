@@ -36,12 +36,13 @@ import make from './make.js';
 import table from './table.js';
 import alike from './alike.js';
 import shellword from './shellword.js';
+import treasure from './treasure.js';
 import { roundDone } from '../hangul.js';
 
 export const GAMES = [count, more, sequence, match, rods, split, onemore, addsub, shape, mirror, shadow, diff, hidden,
   weigh, length, order, pattern, missing, sudoku, sort, memory, blocks, views, floors, maze, route, build,
   wpair, clap, wsplit, samech, swap, make, table, alike,
-  shellword];
+  shellword, treasure];
 export const byId = id => GAMES.find(g => g.id === id);
 // 마을: 숫자숲(수학), 글자뜰(한글). 놀이터(zone)는 v로 마을에 속한다.
 // sky·hills: 홈 배경색(하늘, [뒤 언덕, 앞 언덕]). probe: 처음 들어갈 때 한 번 여는 화면(store.state[id].probed로 기억). onRound: 한 판을 끝낼 때마다 부를 일.
@@ -64,6 +65,7 @@ export const ZONES = [
   { id: 'lib', v: 'han', label: '글자표', name: '글자표·구별', place: '글자표 도서관', icon: 'lib', roof: C.LEAF, x: 470, y: 400 },
   // 영어섬: 놀이가 더 준비될 때까지 VILLAGES에 넣지 않아 아이에게 보이지 않는다
   { id: 'shell', v: 'eng', label: '낱말', name: '낱말 읽기', place: '조개 가게', icon: 'word', roof: C.BERRY, x: 340, y: 150 },
+  { id: 'beach', v: 'eng', label: '문장', name: '문장 읽기', place: '보물 해변', icon: 'lib', roof: C.HONEY, x: 640, y: 300 },
 ];
 export const zoneById = id => ZONES.find(z => z.id === id);
 export const villageOf = zone => zoneById(zone).v || 'num';

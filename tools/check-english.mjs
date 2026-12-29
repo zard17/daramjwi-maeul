@@ -1,5 +1,7 @@
 // 영어섬 낱말 검사. 낱말이나 그림을 고친 뒤 돌린다: node --experimental-default-type=module tools/check-english.mjs
 import { WORDS, inner, parts, targets, optionSets, pickWord, pickOptions, alike } from '../js/english/words.js';
+import { makeSentence, text, tokens, koOf, OBJS, PLACES } from '../js/english/sentences.js';
+import { scene, canTint } from '../js/english/scenes.js';
 import { makeRng } from '../js/rng.js';
 const bad = [], need = (ok, msg) => { if (!ok) bad.push(msg); };
 const lvOf = Object.fromEntries(WORDS.map(x => [x.w, x.lv])), end = w => parts(w).slice(1).join('');
@@ -26,6 +28,25 @@ for (let stage = 1; stage <= 5; stage++) {
   for (let i = 0; i < N; i++) { const w = pickWord(stage, rng), o = pickOptions(w, stage, rng), k = o.indexOf(w); need(k >= 0, `${stage}단계 ${w}: 정답 없음`); slots[k] = (slots[k] || 0) + 1; count[w] = (count[w] || 0) + 1; }
   const top = Math.max(...Object.values(slots)) / N; need(top < (stage === 5 ? .32 : .4), `${stage}단계: 정답 자리 쏠림 ${top}`);
   console.log(`${stage}단계 정답 ${pool.length}개(새 낱말 ${fresh.length}개): ${fresh.join(' ')} | 자리 ${Object.values(slots)} | 가장 잦은 낱말 ${(Math.max(...Object.values(count)) / N * 100).toFixed(0)}%`);
+}
+// 문장
+for (const s of [2, 5]) for (const w of OBJS[s]) need(canTint(w), `${w}: 색을 바꿔 그릴 수 없음`);
+for (const w of [...Object.values(OBJS).flat(), ...Object.keys(PLACES)]) need(lvOf[w], `${w}: 낱말 목록에 없음`);
+for (let stage = 1; stage <= 5; stage++) {
+  const rng = makeRng(stage * 31), seen = {}, slots = [0, 0, 0], N = 3000; let mid = 0;
+  for (let i = 0; i < N; i++) {
+    const p = makeSentence(stage, rng), all = p.options.map(text), t = text(p.s);
+    seen[t] = (seen[t] || 0) + 1; slots[p.at]++;
+    need(all.length === 3 && new Set(all).size === 3 && all[p.at] === t, `${stage}단계 ${all}: 보기`);
+    need(new Set(p.options.map(o => scene(o, 100))).size === 3, `${stage}단계 ${all}: 같은 그림`);
+    need(!p.options.some((a, i) => p.options.some((b, j) => i < j && a.obj !== b.obj && alike(a.obj, b.obj))), `${stage}단계 ${all}: 헷갈리는 그림`);
+    need(!/undefined/.test(koOf(p.s) + t) && tokens(p.s).length <= 7, `${t}: 문장`);
+    // 그림 셋만 보고 '가장 비슷한 것끼리의 가운데'를 고르는 요령으로 맞지 않는지
+    const far = (a, b) => ['obj', 'color', 'act', 'prep', 'place'].filter(k => a[k] !== b[k]).length, sum = p.options.map(o => p.options.reduce((n, q) => n + far(o, q), 0)), low = Math.min(...sum);
+    if (stage > 1 && sum[p.at] === low) mid += 1 / sum.filter(x => x === low).length;
+  }
+  need(Object.keys(seen).length >= 6, `${stage}단계: 문장 ${Object.keys(seen).length}개`); need(Math.max(...slots) / N < .4, `${stage}단계 문장: 정답 자리 쏠림`); need(mid / N < .4, `${stage}단계 문장: 그림만 보고 맞힘 ${mid / N}`);
+  console.log(`${stage}단계 문장 ${Object.keys(seen).length}개, 예: ${Object.keys(seen)[0]} | 자리 ${slots} | 요령으로 맞힐 확률 ${stage > 1 ? (mid / N * 100).toFixed(0) + '%' : '-'}`);
 }
 console.log(`낱말 ${WORDS.length}개.`, bad.length ? `문제 ${bad.length}개:\n${[...new Set(bad)].join('\n')}` : '문제 없음');
 process.exit(bad.length ? 1 : 0);
