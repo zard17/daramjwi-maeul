@@ -34,6 +34,9 @@ Object.assign(RAW.icons, {
   chop: `<rect x="3" y="12" width="19" height="24" rx="5" fill="${C.HONEY}"/><rect x="26" y="12" width="19" height="24" rx="5" fill="${C.SKY}"/>${T('나', 12.5, 30, 15)}${T('무', 35.5, 30, 15)}<path d="M24 5 V43" stroke-dasharray="2 5"/>`,
   fab: `<rect x="4" y="14" width="16" height="20" rx="4" fill="${C.APRI}"/><rect x="28" y="14" width="16" height="20" rx="4" fill="${C.SKY}"/>${T('ㄱ', 12, 30, 14)}${T('ㅏ', 36, 30, 14)}<path d="M21 24 H27 M24 21 V27"/>`,
   lib: `<rect x="5" y="5" width="38" height="38" rx="6" fill="#fff"/><path d="M5 18 H43 M5 30.5 H43 M18 5 V43 M30.5 5 V43"/><rect x="18" y="18" width="12.5" height="12.5" fill="${C.HONEY}" stroke="none"/><path d="M18 18 h12.5 v12.5 h-12.5z"/>`,
+  // 영어섬 놀이터 아이콘
+  shell: `<path d="M18 36 L16 44 H32 L30 36Z" fill="#F28FA6"/><path d="M24 40 Q17 40 5 26 Q3 18 9.5 16 Q10.5 8 17 9.5 Q24 3 31 9.5 Q37.5 8 38.5 16 Q45 18 43 26 Q31 40 24 40Z" fill="#F7AFC0"/><path d="M24 38 V13 M21 38 L15 16 M27 38 L33 16" stroke-width="2"/>`,
+  chest: `<path d="M5 22 V17 Q5 7 15 7 H33 Q43 7 43 17 V22Z" fill="${C.WOOD}"/><path d="M5 22 H43 V41 H5Z" fill="${C.WOOD}"/><path d="M12 8 V41 M36 8 V41" stroke-width="2"/><rect x="19" y="18" width="10" height="11" rx="2" fill="${C.HONEY}"/>`,
 });
 export const ICON_KEYS = Object.keys(RAW.icons);
 export const icon = (k, w = 48) => SVG(w, '0 0 48 48', RAW.icons[k] || RAW.icons.num);

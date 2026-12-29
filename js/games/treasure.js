@@ -20,7 +20,7 @@ const chest = open => (open
   : LID) + `<path d="M22 66 H178 V132 Q178 140 170 140 H30 Q22 140 22 132Z" fill="${C.WOOD}"/><path d="M52 66 V140 M148 66 V140" stroke-width="4"/><path d="M18 66 H182" stroke-width="7"/><rect x="86" y="${open ? 72 : 56}" width="28" height="30" rx="6" fill="${C.HONEY}"/><circle cx="100" cy="${open ? 86 : 70}" r="4" fill="${C.INK}" stroke="none"/>`;
 
 export default {
-  id: 'treasure', zone: 'beach', name: '보리의 보물 지도', comingSoon: true,   // 영어섬을 여는 PR에서 이 표시를 지운다
+  id: 'treasure', zone: 'beach', name: '보리의 보물 지도',
   iconArt: `<path d="M5 12 L17 7 L31 12 L43 7 V37 L31 42 L17 37 L5 42Z" fill="${C.PAPER}"/><path d="M17 7 V37 M31 12 V42" stroke-width="2"/><path d="M11 31 Q18 20 25 27 T37 18" stroke="${C.BERRY}" stroke-dasharray="1 5"/><circle cx="37" cy="17" r="3.5" fill="${C.HONEY}" stroke-width="2"/>`,
   key: p => text(p.s),
   generate(stage, rng) { const p = makeSentence(stage, rng); return { stage, ...p, item: text(p.s), mode: 'read' }; },

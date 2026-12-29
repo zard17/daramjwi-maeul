@@ -15,6 +15,10 @@ ${art.tree(70, 120, 1.5)}${art.tree(285, 105, 1.7)}${art.tree(180, 150, 1.2)}
 ${T('1', 70, 136, 44, '#fff')}${T('2', 180, 162, 36, '#fff')}${T('3', 285, 124, 50, '#fff')}`,
   han: `<rect width="360" height="250" fill="#FFE9C9" stroke="none"/><path d="M0 180 Q90 140 180 170 T360 160 V250 H0Z" fill="#BFDD9A" stroke="none"/>
 ${[[70, 120, C.APRI, '가'], [180, 96, C.SKY, '나'], [290, 124, C.HONEY, '다']].map(([x, y, f, ch]) => `<path d="M${x} ${y + 40} V${y + 96}" stroke-width="5" stroke="${C.FOREST}"/><path d="M${x} ${y + 78} q-22 -6 -26 -24 q22 0 26 24 M${x} ${y + 70} q22 -6 26 -24 q-22 0 -26 24" fill="${C.LEAF}"/><circle cx="${x}" cy="${y}" r="44" fill="${f}"/>${T(ch, x, y + 18, 50)}`).join('')}`,
+  eng: `<rect width="360" height="250" fill="#D6EFF8" stroke="none"/><path d="M0 150 ${'q15 -10 30 0 t30 0 '.repeat(6)}V250 H0Z" fill="#8FD0E6" stroke="#fff" stroke-width="4"/>
+<path d="M96 206 Q180 112 344 206 Q220 232 96 206Z" fill="#F3DDAE"/><path d="M244 168 Q254 116 236 70 L250 68 Q270 118 262 170Z" fill="${C.WOOD}"/><path d="M243 70 Q208 42 176 74 Q212 66 243 70 Q206 80 200 114 Q230 92 243 70 Q284 78 290 112 Q262 88 243 70 Q282 42 314 72 Q276 64 243 70 Q236 34 266 20 Q250 44 243 70Z" fill="${C.LEAF}"/>
+<g transform="translate(164 150) scale(.5)" stroke-width="5"><path d="M38 76 L34 91 H66 L62 76Z" fill="#F28FA6"/><path d="M50 83 Q36 83 10 54 Q6 38 20 34 Q22 18 36 20 Q50 6 64 20 Q78 18 80 34 Q94 38 90 54 Q64 83 50 83Z" fill="#F7AFC0"/><path d="M50 81 V26 M46 81 L33 31 M54 81 L67 31"/></g>
+<path d="M66 186 V112" stroke-width="5"/><path d="M72 114 Q108 144 72 172Z" fill="#fff"/><path d="M60 122 L34 168 H60Z" fill="${C.BERRY}"/><path d="M20 184 H116 Q108 214 88 214 H44 Q26 212 20 184Z" fill="${C.WOOD}"/>`,
 };
 
 export function town(root, nav) {
