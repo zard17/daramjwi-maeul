@@ -147,7 +147,7 @@ public class MainActivity extends Activity {
             if (!ttsReady) { tts.stop(); return; }
             if (!korean) {
                 int r = tts.setLanguage(Locale.KOREAN);   // 못 바꾸면 영어 음성이 한국어를 읽게 되므로 말하지 않는다
-                if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) { tts.stop(); return; }
+                if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) { if (queue == TextToSpeech.QUEUE_FLUSH) tts.stop(); return; }
                 korean = true;
             }
             tts.setSpeechRate(0.9f);
