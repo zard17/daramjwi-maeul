@@ -1,10 +1,10 @@
 // 마을 고르기(앱 첫 화면)와 글자뜰 "아는 글자 찾기".
 import * as art from './art.js';
-import { speak } from './speech.js';
+import { speak, hasKorean } from './speech.js';
 import * as store from './store.js';
 import { makeRng } from './rng.js';
-import { VILLAGES, villageById } from './games/index.js';
-import { near, BUNDLES, MAXB } from './hangul.js';
+import { VILLAGES, villageById, ready } from './games/index.js';
+import { near, BUNDLES, setBundle } from './hangul.js';
 const { C } = art;
 const bubble = (x, y, w, text) => `<div class="bubble" style="left:${x}px;top:${y}px;width:${w}px">${text}</div>`;
 const T = (ch, x, y, fs, fill = C.INK) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Jua,sans-serif" font-size="${fs}" fill="${fill}" stroke="none">${ch}</text>`;
@@ -42,8 +42,12 @@ ${bubble(176, 640, 300, '어느 마을로 갈까?')}
 // 아는 글자 찾기: 묶음 1~4에서 글자를 두 개씩 물어 시작 묶음을 정한다. 틀리면 맞는 글자를 보여 주고, 틀린 묶음에서 멈춘다.
 const ASK = [null, ['가', '누'], ['머', '소'], ['도', '히'], ['표', '차']];
 export function probe(root, nav) {
+  // 소리로만 묻는 진단이라, 소리를 낼 수 없으면 열지 않고 묶음 1에서 시작한다. 다음에 소리가 나면 그때 묻는다.
+  // 그사이 글자뜰에서 이미 한 판이라도 놀았으면 다시 묻지 않는다(올라간 묶음을 되돌리지 않게).
+  if (ready('han').some(g => store.game(g.id).rounds > 0)) { store.state.han.probed = true; store.save(); nav('home'); return; }
+  if (!hasKorean()) { nav('home'); return; }
   const rng = makeRng(); let b = 1, i = 0, miss = 0, busy = false;
-  const finish = start => { const h = store.state.han; h.probed = true; h.bundle = Math.min(MAXB, Math.max(1, start)); h.n = 0; store.save(); nav('home'); };
+  const finish = start => { const h = store.state.han; h.probed = true; setBundle(start); nav('home'); };
   function ask() {
     const ans = ASK[b][i], opts = rng.shuffle([ans, ...rng.shuffle(near(ans, b)).slice(0, 2)]);
     busy = false;

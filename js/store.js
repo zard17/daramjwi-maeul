@@ -14,7 +14,7 @@ export const today = () => { const d = new Date(); return `${d.getFullYear()}-${
 export function game(id) { return state.games[id] || (state.games[id] = { stage: 1, streak: 0, stuck: 0, rounds: 0 }); }
 // 자동 난이도: 한 문제를 끝낼 때마다 부른다. wrongs = 그 문제에서 틀린 횟수.
 // 틀림 없이 3번 이어 성공 → 한 단계 위. 2번 이상 틀린 문제가 2개 쌓이면 → 한 단계 아래.
-// helped = 영어 읽기 놀이에서 듣기나 힌트의 도움을 받음: 틀리지 않았어도 이어 성공에 넣지 않고, 이어 온 횟수를 끊지도 않는다.
+// helped = 담이 힌트(모든 놀이)나 영어 읽기 놀이의 듣기 버튼으로 도움을 받음: 틀리지 않았어도 이어 성공에 넣지 않고, 이어 온 횟수를 끊지도 않는다.
 export function recordProblem(id, wrongs, helped = false) {
   const g = game(id); let changed = null;
   if (wrongs === 0 && helped) { /* 그대로 */ }
@@ -22,7 +22,9 @@ export function recordProblem(id, wrongs, helped = false) {
   else { g.streak = 0; if (wrongs >= 2) { g.stuck++; if (g.stuck >= 2) { g.stuck = 0; if (g.stage > 1) { g.stage--; changed = 'down'; } } } }
   save(); return changed;
 }
-export function finishRound(id, zone) { game(id).rounds++; state.stickers.push({ game: id, zone, date: today() }); for (const d of Object.values(DAILY).map(k => state[k])) if (d.date === today() && d.ids.includes(id) && !d.done.includes(id)) d.done.push(id); save(); }
+// 풀던 판의 자리: at = 그 판에서 이미 끝낸 문제 수. 한 판을 끝내면 0으로 돌아간다.
+export function keepPlace(id, at) { game(id).at = at; save(); }
+export function finishRound(id, zone) { const g = game(id); g.rounds++; g.at = 0; state.stickers.push({ game: id, zone, date: today() }); for (const d of Object.values(DAILY).map(k => state[k])) if (d.date === today() && d.ids.includes(id) && !d.done.includes(id)) d.done.push(id); save(); }
 // 영어 스킬 기록: 스킬마다 서로 다른 문항 최근 8개만. i 문항, m 'read' 읽기 | 'listen' 듣기, ok 도움 없이 한 번에 맞힘, h 도움 받음, r 몇 번째 판인지, d 날짜
 export const SKILL_KEEP = 8;
 export function recordSkill(skill, { item, mode = 'read', wrongs = 0, helped = false, round = '' }) {
