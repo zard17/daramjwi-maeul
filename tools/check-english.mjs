@@ -4,7 +4,7 @@ import { makeSentence, text, tokens, koOf, OBJS, PLACES } from '../js/english/se
 import { scene, canTint } from '../js/english/scenes.js';
 import { makeRng } from '../js/rng.js';
 const bad = [], need = (ok, msg) => { if (!ok) bad.push(msg); };
-const lvOf = Object.fromEntries(WORDS.map(x => [x.w, x.lv])), end = w => parts(w).slice(1).join('');
+const lvOf = Object.fromEntries(WORDS.map(x => [x.w, x.lv])), knowOf = Object.fromEntries(WORDS.map(x => [x.w, x.know])), end = w => parts(w).slice(1).join('');
 need(new Set(WORDS.map(x => x.w)).size === WORDS.length, '같은 낱말이 두 번 있음');
 need(new Set(WORDS.map(x => x.ko)).size === WORDS.length, '뜻이 같은 낱말이 있음');
 for (const { w, ko } of WORDS) {
@@ -14,6 +14,7 @@ for (const { w, ko } of WORDS) {
 for (let stage = 1; stage <= 5; stage++) {
   const pool = targets(stage), fresh = pool.filter(w => stage === 5 || lvOf[w] === stage), slots = {}, count = {}, rng = makeRng(stage * 97);
   need(fresh.length >= 6, `${stage}단계: 새 정답 낱말 ${fresh.length}개`);
+  need(pool.every(w => knowOf[w]), `${stage}단계: 낯선 낱말이 정답`);
   need(!pool.includes('shell'), `${stage}단계: 듣기 버튼과 같은 조개가 정답`);
   for (const w of pool) for (const s of optionSets(w, stage)) {
     const all = [w, ...s];
@@ -26,12 +27,13 @@ for (let stage = 1; stage <= 5; stage++) {
   }
   const N = 3000;
   for (let i = 0; i < N; i++) { const w = pickWord(stage, rng), o = pickOptions(w, stage, rng), k = o.indexOf(w); need(k >= 0, `${stage}단계 ${w}: 정답 없음`); slots[k] = (slots[k] || 0) + 1; count[w] = (count[w] || 0) + 1; }
+  const known = pool.reduce((n, w) => n + (knowOf[w] === 3 ? count[w] || 0 : 0), 0) / N; need(known > .5, `${stage}단계: 익숙한 낱말이 ${known}`);
   const top = Math.max(...Object.values(slots)) / N; need(top < (stage === 5 ? .32 : .4), `${stage}단계: 정답 자리 쏠림 ${top}`);
-  console.log(`${stage}단계 정답 ${pool.length}개(새 낱말 ${fresh.length}개): ${fresh.join(' ')} | 자리 ${Object.values(slots)} | 가장 잦은 낱말 ${(Math.max(...Object.values(count)) / N * 100).toFixed(0)}%`);
+  console.log(`${stage}단계 정답 ${pool.length}개(새 낱말 ${fresh.length}개): ${fresh.join(' ')} | 자리 ${Object.values(slots)} | 익숙한 낱말 ${(known * 100).toFixed(0)}% | 가장 잦은 낱말 ${(Math.max(...Object.values(count)) / N * 100).toFixed(0)}%`);
 }
 // 문장
 for (const s of [2, 5]) for (const w of OBJS[s]) need(canTint(w), `${w}: 색을 바꿔 그릴 수 없음`);
-for (const w of [...Object.values(OBJS).flat(), ...Object.keys(PLACES)]) need(lvOf[w], `${w}: 낱말 목록에 없음`);
+for (const w of [...Object.values(OBJS).flat(), ...Object.keys(PLACES)]) { need(lvOf[w], `${w}: 낱말 목록에 없음`); need(knowOf[w], `${w}: 낯선 낱말이 문장에 나옴`); }
 for (let stage = 1; stage <= 5; stage++) {
   const rng = makeRng(stage * 31), seen = {}, slots = [0, 0, 0], N = 3000; let mid = 0;
   for (let i = 0; i < N; i++) {

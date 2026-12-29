@@ -10,7 +10,7 @@ const PREPS = { in: '안의', on: '위의', under: '밑의' };
 export const PLACES = { box: ['in', 'on'], bed: ['on', 'under'], tub: ['in', 'under'], hut: ['in', 'on'] };
 // 단계마다 나오는 물건. 색을 말하는 단계에는 색을 바꿔 그릴 수 있는 것만 쓴다(scenes.js의 TINT).
 export const OBJS = {
-  2: ['hat', 'bag', 'cap', 'pot', 'fan', 'top', 'dot'],
+  2: ['hat', 'bag', 'cap', 'pot', 'fan', 'top'],
   3: ['cat', 'dog', 'pig', 'fox', 'hen'],
   4: ['cat', 'dog', 'pig', 'fox', 'hen', 'hat', 'cap', 'mug', 'sock', 'jam'],
   5: ['hat', 'cap', 'bag', 'mug', 'cup', 'sock'],
