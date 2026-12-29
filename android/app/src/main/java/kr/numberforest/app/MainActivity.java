@@ -139,7 +139,10 @@ public class MainActivity extends Activity {
     private class Tts {
         private boolean korean;   // 지금 한국어 음성이 골라져 있는지
         /** 한국어(보리 목소리). 하던 말은 끊는다. 언어·높이는 부를 때마다 정한다: 이미 줄 선 말에는 영향이 없다. */
-        @JavascriptInterface public synchronized void speak(String text) {
+        @JavascriptInterface public void speak(String text) { korean(text, TextToSpeech.QUEUE_FLUSH); }
+        /** 한국어를 하던 말(영어) 뒤에 잇는다. */
+        @JavascriptInterface public void speakAfter(String text) { korean(text, TextToSpeech.QUEUE_ADD); }
+        private synchronized void korean(String text, int queue) {
             if (text == null || !ttsUp) return;
             if (!ttsReady) { tts.stop(); return; }
             if (!korean) {
@@ -149,7 +152,7 @@ public class MainActivity extends Activity {
             }
             tts.setSpeechRate(0.9f);
             tts.setPitch(1.2f);
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nf");
+            tts.speak(text, queue, null, "nf");
         }
         /** 영어 원어민 음성. after면 하던 말 뒤에 잇고, 아니면 끊고 말한다. 영어 음성이 없으면 말하지 않는다. */
         @JavascriptInterface public synchronized void speakEn(String text, boolean after) {
