@@ -8,5 +8,5 @@ export function report() {
     const l = S[k], ok = l.filter(x => x.ok).length, help = l.filter(x => x.h).length, hard = l.filter(x => !x.ok).slice(-3).map(x => x.i);
     return `<tr><td>${NAME[k]}</td><td>${STATE[skillState(k)]}</td><td>${l.length}개 중 ${ok}개</td><td>${help}개</td><td>${hard.length ? hard.join(', ') : '–'}</td></tr>`;
   }).join('');
-  return rows ? `<h2>영어 읽기 기록</h2><table data-eng><thead><tr><th>읽기</th><th>지금</th><th>스스로 읽음</th><th>듣기·힌트 도움</th><th>다시 볼 것</th></tr></thead><tbody>${rows}</tbody></table><p style="margin:8px 0 22px;font-size:15px;color:#6B5546">읽기마다 최근 8개까지의 놀이 기록이에요. 시험 점수나 공식 읽기 수준이 아니에요.</p>` : '';
+  return rows ? `<h2>영어 읽기 기록</h2><table data-eng><thead><tr><th>읽기</th><th>지금</th><th>스스로 읽음</th><th>듣기·힌트 도움</th><th>다시 볼 것</th></tr></thead><tbody>${rows}</tbody></table><p style="margin:8px 0 22px;font-size:15px;color:#6B5546">읽기마다 최근 8개까지의 놀이 기록이에요. 조개 단어 찾기에서 그림의 영어 이름을 들어 보고 글자와 맞춘 것도 스스로 읽음에 들어가요. 시험 점수나 공식 읽기 수준이 아니에요.</p>` : '';
 }

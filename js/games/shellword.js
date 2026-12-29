@@ -37,7 +37,7 @@ export default {
     basket.addEventListener('click', put);
     el.append(sign, ear.btn, basket);
     // 물건 카드
-    let picked = null, marked = false;
+    let picked = null, last = 0, marked = false;
     const cards = p.options.map((w, i) => {
       const b = h(`<button aria-label="${ko(w)}" data-w="${w}" style="position:absolute;left:${x0 + i * (size + gap)}px;top:${526 - size}px;width:${size}px;height:${size}px;border-radius:34px;border:4px solid ${C.INK};background:#fff;box-shadow:0 7px 0 rgba(59,42,32,.25);display:flex;align-items:center;justify-content:center;padding:0">${pic(w, size - 44)}</button>`);
       b.addEventListener('click', () => pick(b)); el.append(b); return b;
@@ -58,9 +58,9 @@ export default {
     }
     function pick(b) { if (api.solved || b.disabled) return; choose(b); speakEn(b.dataset.w); }
     function put() {
-      if (api.solved) return;
+      const now = Date.now(); if (api.solved || now - last < 500) return;   // 빠른 두 번 탭은 한 번으로
       if (!picked) { api.say('먼저 물건을 하나 골라 봐!'); return; }
-      const b = picked, w = b.dataset.w; choose(null);   // 빠른 두 번 탭은 고른 것이 없어 답이 되지 않는다
+      const b = picked, w = b.dataset.w; last = now; choose(null);
       if (w === p.w) {
         right.classList.remove('pulse'); cards.forEach(c => { if (c !== b) dim(c); });
         b.style.background = '#DDF0C8'; b.style.borderColor = C.FOREST; b.classList.add('pop');
