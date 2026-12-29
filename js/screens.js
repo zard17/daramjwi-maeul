@@ -82,6 +82,17 @@ ${houses}
 <div class="daily dim"><div style="display:flex;align-items:baseline;justify-content:space-between"><span style="font-size:22px;color:${C.FOREST}">오늘의 놀이</span><span style="font-size:16px">${left ? `놀이 ${left}개 남았어요` : '오늘 놀이를 다 했어요!'}</span></div>
 <div class="row">${d.ids.map(id => { const g = byId(id), done = d.done.includes(id); return `<button data-game="${id}" class="${done ? 'done' : ''}" aria-label="${g.name}${done ? '. 끝냈어요' : ''}">${art.gameIcon(g, 46)}${done ? `<span class="abs" style="right:6px;top:4px;color:${C.FOREST}">${art.svgIcon(art.I.check, 26)}</span>` : ''}</button>`; }).join('')}</div></div>
 </div>`;
+  // 스티커가 집과 이름표를 가리지 않게: 집 위에 놓인 스티커는 가장 가까운 집 바깥 풀밭으로 밀어낸다(붙일 때도, 예전에 붙인 것을 그릴 때도).
+  const homes = [...root.querySelectorAll('.house,.stk')].map(e => ({ l: e.offsetLeft - 30, t: e.offsetTop - 30, r: e.offsetLeft + e.offsetWidth + 30, b: e.offsetTop + e.offsetHeight + 30 }));
+  const offHouse = (x, y) => {
+    for (let n = 0; n < 4; n++) {
+      const o = homes.find(o => x > o.l && x < o.r && y > o.t && y < o.b); if (!o) break;
+      const c = [[o.l, y, x - o.l], [o.r, y, o.r - x], [x, o.b, o.b - y]].concat(o.t >= 124 ? [[x, o.t, y - o.t]] : []).filter(q => q[0] >= 34 && q[0] <= W - 34).sort((a, b) => a[2] - b[2])[0];
+      if (!c) break; [x, y] = c;
+    }
+    return [Math.round(x), Math.round(y)];
+  };
+  root.querySelectorAll('.placed').forEach(e => { const [x, y] = offHouse(parseFloat(e.style.left), parseFloat(e.style.top)); e.style.left = x + 'px'; e.style.top = y + 'px'; });
   if (todo.length) {
     // 스티커 붙이기: 풀밭의 반짝이는 동그라미(붙일 자리)를 누르면 들고 있던 스티커가 날아가 붙는다. 손가락이 가까운 자리를 톡톡 눌러 보여 준다.
     // 그동안 집·오늘의 놀이·위쪽 버튼(.dim)은 흐려지고 눌리지 않는다. 자리 밖 풀밭을 눌러도 그 위치에 붙는다.
@@ -115,6 +126,7 @@ ${houses}
     }
     function put(x, y) {   // (x, y) = 스테이지 좌표
       const s = todo.shift();
+      [x, y] = offHouse(x, y);
       s.x = Math.round(Math.min(990, Math.max(34, x / k))); s.y = Math.round(Math.min(734, Math.max(120, y)));
       store.save();
       const el = document.createElement('div'); el.className = 'placed'; el.setAttribute('aria-hidden', 'true'); el.style.cssText = `left:${X(s.x)}px;top:${s.y}px;z-index:7`; el.innerHTML = sticker(s.zone, 34);
