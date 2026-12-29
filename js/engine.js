@@ -59,7 +59,7 @@ export function playRound(root, game, opts) {
       helped() { if (!solved) helped = true; },   // 영어 읽기 놀이: 듣기 버튼이나 힌트로 도움을 받음
       wrong(text) {
         if (solved) return; wrongs++;
-        say(text || '괜찮아! 다시 해 보자.');
+        say(text || '괜찮아! 다시 해 보자.', { en: lastEn });   // 듣기 놀이면 낱말을 다시 들려준다
         if (wrongs === 2) { const at = idx; setTimeout(() => { if (!solved && !over && at === idx) runHint(); }, 1400); }   // 두 번 막히면 담이가 먼저 도와준다
       },
       correct(text) {

@@ -31,7 +31,7 @@ export default {
 | | |
 |---|---|
 | `api.say(text)` | 보리 말풍선 + 음성(ko-KR, 없으면 자막만). 문제를 낼 때 꼭 한 번 부른다 |
-| `api.say(text, { en })` | 한국어 말 뒤에 `en`을 영어 음성으로 이어 말한다. 말풍선에는 적지 않는다. "다시 듣기"도 문제가 바뀔 때까지 함께 되풀이한다. 듣기 놀이에만 쓴다 |
+| `api.say(text, { en })` | 한국어 말 뒤에 `en`을 영어 음성으로 이어 말한다. 말풍선에는 적지 않는다. "다시 듣기"와 `api.wrong`도 문제가 바뀔 때까지 함께 되풀이한다. 듣기 놀이에만 쓴다 |
 | `api.helped()` | 영어 읽기 놀이에서 듣기 버튼이나 힌트로 도움을 받았음을 알린다. 틀리지 않고 맞혀도 단계를 올리는 3연속에 넣지 않는다. 여러 번 불러도 한 번으로 친다 |
 | `api.correct(text?)` | 문제 해결. 진행 점이 차고 "다음" 버튼이 나온다. 한 문제에 한 번만 유효 |
 | `api.wrong(text?)` | 오답. 다정한 말을 넘긴다. 두 번째 오답 뒤에는 엔진이 힌트를 자동 실행 |
@@ -115,5 +115,5 @@ export default {
 ## 영어섬(영어) 놀이
 
 - 설계: `docs/ENGLISH_PLAN.md`. 규칙: `AGENTS.md`의 "영어섬 추가 규칙".
-- 소리(`js/speech.js`): `speakEn(text)`는 영어 원어민 음성으로만 말한다. `hasEnglish()`가 false면(음성 없음, 목록을 아직 모름, 목소리 끔) 듣기 버튼과 듣기 놀이를 보이지 않는다. 음성 목록이 늦게 오면 `onVoices(fn)`이 알려 준다.
+- 소리(`js/speech.js`): `speakEn(text)`는 영어 원어민 음성으로만 말한다. `hasEnglish()`가 false면(음성 없음, 목록을 아직 모름, 목소리 끔) 듣기 버튼과 듣기 놀이를 보이지 않는다. 음성 목록이 늦게 오면 `onVoices(fn)`이 알려 준다(그만 듣는 함수를 돌려준다).
 - 기록: `generate`가 돌려주는 문제에 `skill`(스킬 id), `item`(문항 id), `mode`(`'read'` 또는 `'listen'`)를 넣으면 엔진이 맞혔을 때 `store.recordSkill`로 남긴다. 스킬 상태는 `store.skillState(skill)`.

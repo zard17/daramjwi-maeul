@@ -11,11 +11,12 @@ const EN = ['en-US', 'en-CA', 'en-GB', 'en-AU', 'en-NZ', 'en-IE'];
 const JOKE = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox)\b/;
 const ROBOT = /^(Eddy|Flo|Fred|Grandma|Grandpa|Jacques|Junior|Kathy|Ralph|Reed|Rocko|Sandy|Shelley)\b/;
 // 음성 목록은 앱을 열고 조금 뒤에 오거나 신호 없이 바뀌기도 해서, 쓸 때마다 다시 본다
+const tag = v => String(v.lang).replace('_', '-');   // 안드로이드 크롬은 en_US로 적는다
 function enVoice() {
   const ss = web(); if (!ss) return null;
   let best = null, low = Infinity;
   for (const v of ss.getVoices()) {
-    const c = EN.indexOf(String(v.lang).replace('_', '-'));
+    const c = EN.indexOf(tag(v));
     if (c < 0 || JOKE.test(v.name) || (!v.localService && navigator.onLine === false)) continue;
     const score = c * 10 + (ROBOT.test(v.name) ? 4 : 0) + (v.localService ? 0 : 2) - (/enhanced|premium/i.test(v.name) ? 1 : 0);
     if (score < low) { low = score; best = v; }
@@ -27,16 +28,17 @@ export function hasEnglish() {
   if (!state.settings.voice) return false;
   try { const n = native(); return n ? !!n.hasEnglish() : !!enVoice(); } catch (e) { return false; }
 }
-// 음성 목록이 늦게 왔을 때 부를 일을 건다(hasEnglish의 답이 바뀔 수 있다). 안드로이드 앱은 'nf-voices'를 보낸다.
+// 음성 목록이 늦게 왔을 때 부를 일을 건다(hasEnglish의 답이 바뀔 수 있다). 안드로이드 앱은 'nf-voices'를 보낸다. 그만 듣는 함수를 돌려준다.
 export function onVoices(fn) {
-  addEventListener('nf-voices', fn);
-  try { web()?.addEventListener?.('voiceschanged', fn); } catch (e) {}
+  const ss = web();
+  addEventListener('nf-voices', fn); try { ss?.addEventListener?.('voiceschanged', fn); } catch (e) {}
+  return () => { removeEventListener('nf-voices', fn); try { ss?.removeEventListener?.('voiceschanged', fn); } catch (e) {} };
 }
 
 let live = [];   // 말하는 중인 문장을 붙들어 둔다(일부 브라우저는 놓치면 중간에 끊긴다)
 function utter(ss, text, voice) {
   const u = new SpeechSynthesisUtterance(plain(text));
-  if (voice) { u.voice = voice; u.lang = voice.lang; u.rate = 0.85; u.pitch = 1; } else { u.lang = 'ko-KR'; u.rate = 0.9; u.pitch = 1.2; }
+  if (voice) { u.voice = voice; u.lang = tag(voice); u.rate = 0.85; u.pitch = 1; } else { u.lang = 'ko-KR'; u.rate = 0.9; u.pitch = 1.2; }
   live.push(u); ss.speak(u);
 }
 // 한국어로 말한다. en을 주면 한국어가 끝난 뒤 이어서 영어로 말한다. 하던 말은 끊는다.

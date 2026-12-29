@@ -137,11 +137,16 @@ public class MainActivity extends Activity {
     }
 
     private class Tts {
+        private boolean korean;   // 지금 한국어 음성이 골라져 있는지
         /** 한국어(보리 목소리). 하던 말은 끊는다. 언어·높이는 부를 때마다 정한다: 이미 줄 선 말에는 영향이 없다. */
         @JavascriptInterface public synchronized void speak(String text) {
             if (text == null || !ttsUp) return;
             if (!ttsReady) { tts.stop(); return; }
-            tts.setLanguage(Locale.KOREAN);
+            if (!korean) {
+                int r = tts.setLanguage(Locale.KOREAN);   // 못 바꾸면 영어 음성이 한국어를 읽게 되므로 말하지 않는다
+                if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) { tts.stop(); return; }
+                korean = true;
+            }
             tts.setSpeechRate(0.9f);
             tts.setPitch(1.2f);
             tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nf");
@@ -149,7 +154,9 @@ public class MainActivity extends Activity {
         /** 영어 원어민 음성. after면 하던 말 뒤에 잇고, 아니면 끊고 말한다. 영어 음성이 없으면 말하지 않는다. */
         @JavascriptInterface public synchronized void speakEn(String text, boolean after) {
             Voice v = english();
-            if (text == null || v == null || tts.setVoice(v) != TextToSpeech.SUCCESS) return;
+            if (text == null || v == null) return;
+            korean = false;
+            if (tts.setVoice(v) != TextToSpeech.SUCCESS) { enVoice = null; return; }   // 지워진 음성일 수 있다: 다음에 다시 찾는다
             tts.setSpeechRate(0.85f);
             tts.setPitch(1f);
             tts.speak(text, after ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH, null, "nf-en");
