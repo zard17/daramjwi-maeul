@@ -117,3 +117,5 @@ export default {
 - 설계: `docs/ENGLISH_PLAN.md`. 규칙: `AGENTS.md`의 "영어섬 추가 규칙".
 - 소리(`js/speech.js`): `speakEn(text)`는 영어 원어민 음성으로만 말한다. `hasEnglish()`가 false면(음성 없음, 목록을 아직 모름, 목소리 끔) 듣기 버튼과 듣기 놀이를 보이지 않는다. 음성 목록이 늦게 오면 `onVoices(fn)`이 알려 준다(그만 듣는 함수를 돌려준다).
 - 기록: `generate`가 돌려주는 문제에 `skill`(스킬 id), `item`(문항 id), `mode`(`'read'` 또는 `'listen'`)를 넣으면 엔진이 맞혔을 때 `store.recordSkill`로 남긴다. 스킬 상태는 `store.skillState(skill)`.
+- 낱말(`js/english/words.js`): `pickWord(stage, rng)`(정답 낱말), `pickOptions(w, stage, rng)`(규칙에 맞는 오답을 섞은 보기), `parts(w)`(첫소리·모음·끝소리), `ko(w)`(뜻), `skillOf(w)`, `pic(w, size)`. 새 그림은 `js/english/pics.js`. 고친 뒤 `node --experimental-default-type=module tools/check-english.mjs`.
+- 놀이: shellword(조개 단어 찾기). 영어섬은 아직 `VILLAGES`에 없어 첫 화면에 나오지 않는다. 콘솔에서 `__nf.nav('game', { id: 'shellword' })`로 연다.
