@@ -50,14 +50,18 @@ function utter(ss, text, voice) {
   if (voice) { u.voice = voice; u.lang = tag(voice); u.rate = 0.85; u.pitch = 1; } else { u.lang = 'ko-KR'; u.rate = 0.9; u.pitch = 1.2; }
   live.push(u); ss.speak(u);
 }
-// 한국어로 말한다. en을 주면 한국어가 끝난 뒤 이어서 영어로 말한다. 하던 말은 끊는다.
-export function speak(text, { en } = {}) {
+// 한국어로 말한다. first를 주면 영어를 먼저, en을 주면 한국어가 끝난 뒤 이어서 영어로 말한다. 하던 말은 끊는다.
+export function speak(text, { en, first } = {}) {
   if (!state.settings.voice) return;
   try {
-    const n = native(); if (n) { n.speak(plain(text)); if (en && hasEnglish()) n.speakEn(plain(en), true); return; }
+    const n = native(); if (n) {
+      if (first && hasEnglish()) { n.speakEn(plain(first), false); n.speakAfter(plain(text)); } else n.speak(plain(text));
+      if (en && hasEnglish()) n.speakEn(plain(en), true); return;
+    }
     const ss = web(); if (!ss) return;
-    ss.cancel(); live = []; utter(ss, text);
-    const v = en && enVoice(); if (v) utter(ss, en, v);
+    ss.cancel(); live = [];
+    const v = (en || first) && enVoice(); if (v && first) utter(ss, first, v);
+    utter(ss, text); if (v && en) utter(ss, en, v);
   } catch (e) { /* 자막만 */ }
 }
 // 영어만 말한다(듣기 버튼). 하던 말은 끊는다. 영어 음성이 없으면 아무 소리도 내지 않는다.
