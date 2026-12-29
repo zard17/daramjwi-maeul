@@ -1,12 +1,14 @@
-// 보리의 보물 지도 (영어섬 · 보물 해변) — 짧은 영어 문장을 읽고 문장에 맞는 그림 지도를 고른다. 맞히면 보물 상자가 열린다.
+// 보리의 보물 지도 (영어섬 · 보물 해변) — 짧은 영어 문장을 읽고 문장에 맞는 그림 지도를 보물 상자에 넣는다. 맞히면 상자가 열린다.
 // 단계: 1) 물건 하나 I see a cat.  2) + 색 I see a red hat.  3) 동작 The dog can run.
 //       4) 자리 The hat is in the box.  5) 색과 자리 The red hat is on the bed.
 // 보기: 정답에서 한두 가지(물건·색·동작·자리)만 바꾼 장면이라 문장을 읽어야 고를 수 있다(js/english/sentences.js).
-// 영어는 저절로 읽어 주지 않는다. 조개 버튼을 눌렀을 때만 들려주고 도움 받은 문제로 기록한다.
+// 그림을 누르면 그 장면을 말하는 영어 문장을 들려준다. 답은 보물 상자를 눌러야 정해진다. 들어 보기는 오답도 도움도 아니다(js/english/read.js의 listenAndPut).
+// 판에 적힌 문장은 저절로 읽어 주지 않는다. 조개 버튼을 눌렀을 때만 들려주고 도움 받은 문제로 기록한다. 맞히면 영어 문장을 먼저, 뜻을 이어서 들려준다.
 // 힌트: 누를 때마다 다른 장면을 하나씩 치우고, 남은 장면과 달라지는 낱말에 색과 밑줄을 넣는다. 하나만 남으면 정답이 반짝인다.
 import * as art from '../art.js';
 import { h } from '../ui.js';
-import { earButton, paint, svg, LETTER, BEACH } from '../english/read.js';
+import { hasEnglish } from '../speech.js';
+import { earButton, listenAndPut, paint, svg, LETTER, BEACH } from '../english/read.js';
 import { makeSentence, tokens, text, koOf } from '../english/sentences.js';
 import { scene } from '../english/scenes.js';
 const { C } = art;
@@ -25,7 +27,7 @@ export default {
   key: p => text(p.s),
   generate(stage, rng) { const p = makeSentence(stage, rng); return { stage, ...p, item: text(p.s), mode: 'read' }; },
   mount(el, p, api) {
-    const size = 276, gap = 38, x0 = 512 - (3 * size + 2 * gap) / 2, words = tokens(p.s);
+    const size = 258, gap = 50, x0 = 512 - (3 * size + 2 * gap) / 2, words = tokens(p.s);
     el.innerHTML = art.wide(SCENE);
     // 문장 판 + 조개 듣기 버튼
     const long = text(p.s).length > 22;
@@ -33,32 +35,30 @@ export default {
     const spans = words.map(([t], i) => h(`<span style="${LETTER};border-bottom-width:6px">${t}${i === words.length - 1 ? '.' : ''}</span>`));
     sign.append(...spans);
     const ear = earButton(text(p.s), api, x0 + 784, 118);
-    const box = h(`<div aria-hidden="true" style="position:absolute;left:662px;top:588px;pointer-events:none">${svg(chest(false), 220, 176, '0 -12 200 160')}</div>`);
+    const CHEST = open => `<span style="position:absolute;left:10px;top:2px">${svg(chest(open), 220, 176, '0 -12 200 160')}</span>`;
+    const box = h(`<button data-chest aria-label="보물 상자에 넣기" style="position:absolute;left:652px;top:574px;width:240px;height:180px;padding:0;border:0;border-radius:40px;background:none">${CHEST(false)}</button>`);
     el.append(sign, ear.btn, box);
     // 그림 지도 셋
-    let last = 0, marked = false;
+    let marked = false;
     const cards = p.options.map((s, i) => {
-      const b = h(`<button data-i="${i}" aria-label="${koOf(s)}" style="position:absolute;left:${x0 + i * (size + gap)}px;top:248px;width:${size}px;height:${size}px;border-radius:34px;border:4px solid ${C.INK};background:#fff;box-shadow:0 7px 0 rgba(59,42,32,.25);display:flex;align-items:center;justify-content:center;padding:0">${scene(s, size - 36)}</button>`);
-      b.addEventListener('click', () => tap(i, b)); el.append(b); return b;
+      const b = h(`<button data-i="${i}" aria-label="${koOf(s)}" style="position:absolute;left:${x0 + i * (size + gap)}px;top:252px;width:${size}px;height:${size}px;border-radius:34px;border:4px solid ${C.INK};background:#fff;box-shadow:0 7px 0 rgba(59,42,32,.25);display:flex;align-items:center;justify-content:center;padding:0">${scene(s, size - 36)}</button>`);
+      b.addEventListener('click', () => put.pick(b, text(s))); el.append(b); return b;
     });
     const right = cards[p.at], live = () => cards.map((b, i) => i).filter(i => !cards[i].disabled && i !== p.at);
-    const dim = b => { b.disabled = true; b.style.background = '#EFE6D8'; b.style.opacity = '.45'; };
+    const dim = b => { put.drop(b); b.disabled = true; b.style.background = '#EFE6D8'; b.style.opacity = '.45'; };
     // 남은 장면과 다른 낱말에 색과 밑줄
     function mark() { const o = p.options[live()[0]]; words.forEach(([, k], i) => paint(spans[i], !!o && !!k && o[k] !== p.s[k])); marked = !!o; }
-    function tap(i, b) {
-      const now = Date.now();
-      if (api.solved || b.disabled || now - last < 350) return;   // 빠른 두 번 탭은 한 번으로
-      last = now;
-      if (i === p.at) {
+    const put = listenAndPut(box, api, b => {
+      if (b === right) {
         right.classList.remove('pulse'); cards.forEach(c => { if (c !== b) dim(c); });
         b.style.background = '#DDF0C8'; b.style.borderColor = C.FOREST; b.classList.add('pop');
-        box.innerHTML = svg(chest(true), 220, 176, '0 -12 200 160'); box.classList.add('pop');
-        api.correct(`맞아! ${koOf(p.s)}! 보물을 찾았어!`);
+        box.innerHTML = CHEST(true); box.classList.add('pop');
+        api.correct(`${koOf(p.s)}! 보물이다!`, { first: text(p.s) });
       } else {
         dim(b); b.classList.add('wiggle'); if (marked) mark();
         api.wrong('괜찮아! 낱말을 하나씩 천천히 읽어 볼까?');
       }
-    }
+    });
     api.setHint(() => {
       if (api.solved) return;
       api.helped();
@@ -66,9 +66,9 @@ export default {
       if (x.length > 1 || (x.length && marked)) dim(cards[api.rng.pick(x)]);
       mark();
       if (marked) api.say('색칠한 낱말을 잘 봐! 어떤 그림일까?');
-      else { right.classList.add('pulse'); api.say('반짝이는 그림을 눌러 봐!'); }
+      else { right.classList.add('pulse'); api.say('반짝이는 그림을 보물 상자에 넣어 봐!'); }
     });
-    api.say('글을 읽고 맞는 그림을 찾으면 보물이 나와!');
+    api.say(hasEnglish() ? '그림을 눌러서 들어 보고, 글과 맞는 걸 보물 상자에 넣어!' : '글을 읽고 맞는 그림을 보물 상자에 넣어 봐!');
     return ear.off;
   },
 };
