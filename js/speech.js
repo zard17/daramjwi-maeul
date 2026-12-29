@@ -23,6 +23,15 @@ function enVoice() {
   }
   return best;
 }
+// 지금 한국어를 소리 낼 수 있는지. 목소리를 껐거나, 음성 목록에 한국어가 없으면 false. 목록이 비어 있으면(아직 모름) true로 본다. 기기 음소거는 알 수 없다.
+export function hasKorean() {
+  if (!state.settings.voice) return false;
+  try {
+    const n = native(); if (n) return !!n.ready() || performance.now() < 5000;   // 앱을 켠 직후에는 음성 엔진이 아직 켜지는 중일 수 있다(아직 모름)
+    const ss = web(); if (!ss) return false;
+    const vs = ss.getVoices(); return !vs.length || vs.some(v => /^ko\b/i.test(tag(v)));
+  } catch (e) { return true; }
+}
 // 지금 영어를 소리 낼 수 있는지. 목소리를 껐거나 음성 목록을 아직 모르면 false. 듣기 버튼·듣기 놀이를 보일지 이것으로 정한다.
 export function hasEnglish() {
   if (!state.settings.voice) return false;
