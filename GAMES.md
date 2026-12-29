@@ -120,5 +120,5 @@ export default {
 - 기록: `generate`가 돌려주는 문제에 `skill`(스킬 id), `item`(문항 id), `mode`(`'read'` 또는 `'listen'`)를 넣으면 엔진이 맞혔을 때 `store.recordSkill`로 남긴다. 스킬 상태는 `store.skillState(skill)`.
 - 낱말(`js/english/words.js`): `pickWord(stage, rng)`(정답 낱말), `pickOptions(w, stage, rng)`(규칙에 맞는 오답을 섞은 보기), `parts(w)`(첫소리·모음·끝소리), `ko(w)`(뜻), `skillOf(w)`, `pic(w, size)`. 새 그림은 `js/english/pics.js`. 고친 뒤 `node --experimental-default-type=module tools/check-english.mjs`.
 - 문장(`js/english/sentences.js`): `makeSentence(stage, rng)`(문장과 장면 셋), `tokens(s)`, `text(s)`, `koOf(s)`. 장면 그림은 `js/english/scenes.js`의 `scene(s, size)`.
-- 읽기 놀이가 함께 쓰는 것(`js/english/read.js`): `earButton(text, api, x, y)`(조개 듣기 버튼), `paint(el, on)`(힌트로 칠하기), `BEACH`(배경).
+- 읽기 놀이가 함께 쓰는 것(`js/english/read.js`): `earButton(text, api, x, y)`(조개 듣기 버튼), `listenAndPut(box, api, answer)`(보기 그림을 눌러 듣고, 담을 곳을 눌러 답하기), `paint(el, on)`(힌트로 칠하기), `BEACH`(배경).
 - 놀이: shellword(조개 단어 찾기), treasure(보리의 보물 지도). 단계표는 각 파일 머리 주석. 보호자 화면의 읽기 기록은 `js/english/report.js`.

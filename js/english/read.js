@@ -14,6 +14,22 @@ export function earButton(text, api, x, y) {
   show(); btn.addEventListener('click', () => { api.helped(); speakEn(text); });
   return { btn, off: onVoices(show) };
 }
+// 듣고 고르기: 보기 그림을 누르면 그 그림의 영어를 들려주고 살짝 띄운다. 담을 곳(box)을 눌러야 answer(고른 그림)로 답이 된다. 들어 보기는 오답도 도움도 아니다.
+// 돌려주는 pick(b, 영어)는 보기를 눌렀을 때, drop(b)는 보기를 치울 때 부른다.
+export function listenAndPut(box, api, answer) {
+  let picked = null, last = 0;
+  function choose(b) {
+    if (picked) { picked.style.background = '#fff'; picked.style.transform = ''; picked.removeAttribute('aria-pressed'); }
+    picked = b; box.classList.toggle('pulse', !!b);
+    if (b) { b.style.background = '#FFE9B0'; b.style.transform = 'translateY(-12px)'; b.setAttribute('aria-pressed', 'true'); }
+  }
+  box.addEventListener('click', () => {
+    const now = Date.now(); if (api.solved || now - last < 500) return;   // 빠른 두 번 탭은 한 번으로
+    if (!picked) { api.say('먼저 그림을 하나 골라 봐!'); return; }
+    const b = picked; last = now; choose(null); answer(b);
+  });
+  return { pick(b, en) { if (api.solved || b.disabled) return; choose(b); speakEn(en); }, drop(b) { if (b === picked) choose(null); } };
+}
 // 힌트로 눈여겨볼 글자에 색과 밑줄. LETTER는 칠할 수 있는 조각의 모양.
 export const LETTER = 'padding:4px 2px 0;border-radius:12px;border-bottom:8px solid transparent';
 export function paint(el, on) { el.style.background = on ? C.HONEY : ''; el.style.borderBottomColor = on ? C.BERRY : 'transparent'; }

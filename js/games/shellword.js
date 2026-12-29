@@ -8,8 +8,8 @@
 // 힌트: 누를 때마다 오답을 하나씩 치우고, 남은 보기와 다른 글자에 색과 밑줄을 넣는다. 오답이 없으면 정답이 반짝인다.
 import * as art from '../art.js';
 import { h, josa } from '../ui.js';
-import { speakEn, hasEnglish } from '../speech.js';
-import { earButton, paint, svg, SHELL, LETTER, BEACH } from '../english/read.js';
+import { hasEnglish } from '../speech.js';
+import { earButton, listenAndPut, paint, svg, SHELL, LETTER, BEACH } from '../english/read.js';
 import { pickWord, pickOptions, parts, ko, skillOf, pic } from '../english/words.js';
 const { C } = art;
 
@@ -34,33 +34,23 @@ export default {
     sign.append(...letters);
     const ear = earButton(p.w, api, 760, 132);
     const basket = h(`<button data-basket aria-label="바구니에 담기" style="position:absolute;left:652px;top:576px;width:240px;height:176px;padding:0;border:0;border-radius:40px;background:none"><span data-in style="position:absolute;left:65px;top:-18px;width:110px;height:110px"></span><span style="position:absolute;left:10px;top:16px">${svg(BASKET, 220, 154, '0 0 200 140')}</span></button>`);
-    basket.addEventListener('click', put);
     el.append(sign, ear.btn, basket);
     // 물건 카드
-    let picked = null, last = 0, marked = false;
+    let marked = false;
     const cards = p.options.map((w, i) => {
       const b = h(`<button aria-label="${ko(w)}" data-w="${w}" style="position:absolute;left:${x0 + i * (size + gap)}px;top:${526 - size}px;width:${size}px;height:${size}px;border-radius:34px;border:4px solid ${C.INK};background:#fff;box-shadow:0 7px 0 rgba(59,42,32,.25);display:flex;align-items:center;justify-content:center;padding:0">${pic(w, size - 44)}</button>`);
-      b.addEventListener('click', () => pick(b)); el.append(b); return b;
+      b.addEventListener('click', () => put.pick(b, w)); el.append(b); return b;
     });
     const right = cards[p.options.indexOf(p.w)], live = () => cards.filter(b => !b.disabled && b !== right);
-    const dim = b => { if (b === picked) choose(null); b.disabled = true; b.style.background = '#EFE6D8'; b.style.opacity = '.45'; };
+    const dim = b => { put.drop(b); b.disabled = true; b.style.background = '#EFE6D8'; b.style.opacity = '.45'; };
     // 남은 오답과 다른 글자에 색과 밑줄. 첫소리는 글자마다, 모음과 끝소리는 통째로 견준다
     function mark() {
       const a = parts(p.w), other = live()[0], o = other && parts(other.dataset.w); let i = 0;
       a.forEach((s, k) => { for (let j = 0; j < s.length; j++, i++) { const on = !!o && (k ? s !== o[k] : s[j] !== o[0][j]); paint(letters[i], on); } });
       marked = !!o;
     }
-    // 고른 물건은 살짝 떠오르고, 담을 바구니가 반짝인다
-    function choose(b) {
-      if (picked) { picked.style.background = '#fff'; picked.style.transform = ''; picked.removeAttribute('aria-pressed'); }
-      picked = b; basket.classList.toggle('pulse', !!b);
-      if (b) { b.style.background = '#FFE9B0'; b.style.transform = 'translateY(-12px)'; b.setAttribute('aria-pressed', 'true'); }
-    }
-    function pick(b) { if (api.solved || b.disabled) return; choose(b); speakEn(b.dataset.w); }
-    function put() {
-      const now = Date.now(); if (api.solved || now - last < 500) return;   // 빠른 두 번 탭은 한 번으로
-      if (!picked) { api.say('먼저 물건을 하나 골라 봐!'); return; }
-      const b = picked, w = b.dataset.w; last = now; choose(null);
+    const put = listenAndPut(basket, api, b => {
+      const w = b.dataset.w;
       if (w === p.w) {
         right.classList.remove('pulse'); cards.forEach(c => { if (c !== b) dim(c); });
         b.style.background = '#DDF0C8'; b.style.borderColor = C.FOREST; b.classList.add('pop');
@@ -70,7 +60,7 @@ export default {
         dim(b); b.classList.add('wiggle'); if (marked) mark();
         api.wrong('괜찮아! 글자를 처음부터 끝까지 읽어 볼까?');
       }
-    }
+    });
     api.setHint(() => {
       if (api.solved) return;
       api.helped();
