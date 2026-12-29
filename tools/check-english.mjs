@@ -40,6 +40,7 @@ for (let stage = 1; stage <= 5; stage++) {
     need(all.length === 3 && new Set(all).size === 3 && all[p.at] === t, `${stage}단계 ${all}: 보기`);
     need(new Set(p.options.map(o => scene(o, 100))).size === 3, `${stage}단계 ${all}: 같은 그림`);
     need(!p.options.some((a, i) => p.options.some((b, j) => i < j && a.obj !== b.obj && alike(a.obj, b.obj))), `${stage}단계 ${all}: 헷갈리는 그림`);
+    need(!/ a [aeiou]/.test(t), `${t}: a 뒤에 모음`);
     need(!/undefined/.test(koOf(p.s) + t) && tokens(p.s).length <= 7, `${t}: 문장`);
     // 그림 셋만 보고 '가장 비슷한 것끼리의 가운데'를 고르는 요령으로 맞지 않는지
     const far = (a, b) => ['obj', 'color', 'act', 'prep', 'place'].filter(k => a[k] !== b[k]).length, sum = p.options.map(o => p.options.reduce((n, q) => n + far(o, q), 0)), low = Math.min(...sum);

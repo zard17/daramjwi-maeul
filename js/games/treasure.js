@@ -32,7 +32,7 @@ export default {
     const sign = h(`<div lang="en" data-sentence style="position:absolute;left:${x0}px;top:118px;width:762px;height:104px;border-radius:28px;background:#fff;border:5px solid ${C.INK};box-shadow:0 7px 0 rgba(59,42,32,.25);display:flex;align-items:center;justify-content:center;gap:${long ? 8 : 12}px;font-size:${long ? 47 : 60}px;line-height:1;white-space:nowrap;color:${C.INK}"></div>`);
     const spans = words.map(([t], i) => h(`<span style="${LETTER};border-bottom-width:6px">${t}${i === words.length - 1 ? '.' : ''}</span>`));
     sign.append(...spans);
-    const ear = earButton(text(p.s), api, x0 + 784, 112);
+    const ear = earButton(text(p.s), api, x0 + 784, 118);
     const box = h(`<div aria-hidden="true" style="position:absolute;left:662px;top:588px;pointer-events:none">${svg(chest(false), 220, 176, '0 -12 200 160')}</div>`);
     el.append(sign, ear.btn, box);
     // 그림 지도 셋
@@ -65,7 +65,7 @@ export default {
       const x = live();
       if (x.length > 1 || (x.length && marked)) dim(cards[api.rng.pick(x)]);
       mark();
-      if (marked) api.say('노란 낱말을 잘 봐! 어떤 그림일까?');
+      if (marked) api.say('색칠한 낱말을 잘 봐! 어떤 그림일까?');
       else { right.classList.add('pulse'); api.say('반짝이는 그림을 눌러 봐!'); }
     });
     api.say('글을 읽고 맞는 그림을 찾으면 보물이 나와!');
