@@ -247,7 +247,7 @@ export function bye(root, nav) {
 
 export function parent(root, nav) {
   const s = store.state.settings, rdy = ready();
-  const rows = GAMES.map(g => { const d = store.game(g.id); return `<tr><td>${zoneById(g.zone).name}</td><td>${g.name}</td><td>${g.comingSoon ? '준비 중' : `<span class="bar" role="img" aria-label="${d.stage}단계">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= d.stage ? 'on' : ''}"></i>`).join('')}</span> ${d.stage}단계`}</td><td>${g.comingSoon ? '–' : d.rounds + '판'}</td></tr>`; }).join('');
+  const rows = GAMES.map(g => { const d = store.game(g.id); return `<tr><td>${zoneById(g.zone).name}</td><td>${g.name}</td><td>${g.comingSoon ? '준비 중' : g.free ? '자유 놀이 (단계 없음)' : `<div class="seg" role="group" aria-label="${g.name} 단계">${[1, 2, 3, 4, 5].map(i => `<button data-stage="${i}" data-game="${g.id}" aria-label="${i}단계" aria-pressed="${i === d.stage}" style="height:52px">${i}</button>`).join('')}</div>`}</td><td>${g.comingSoon ? '–' : d.rounds + '판'}</td></tr>`; }).join('');
   const min = Math.floor(store.playedSec() / 60);
   root.innerHTML = `<div class="scr parent" style="font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',system-ui,sans-serif">
 <div style="display:flex;align-items:center;justify-content:space-between"><h1>보호자 화면 <small style="font-size:16px;opacity:.6;font-family:system-ui,sans-serif">${appVer()}</small></h1><button class="btn" data-el="home" style="height:64px;font-size:22px">${art.svgIcon(art.I.back, 26)} 마을로 돌아가기</button></div>
@@ -255,7 +255,7 @@ export function parent(root, nav) {
 <div class="card"><h2>지금 레벨</h2><div style="font-size:28px" data-el="level">${store.level(rdy.map(g => g.id))}</div><div style="font-size:16px;color:#6B5546">씨앗 → 새싹 → 나무 → 숲</div></div>
 <div class="card"><h2>오늘 놀이 시간</h2><div style="font-size:28px">${min}분 <span style="font-size:20px;color:#6B5546">/ ${s.limit}분</span></div></div>
 <div class="card"><h2>모은 스티커</h2><div style="font-size:28px">${store.state.stickers.length}개</div></div></div>
-<div class="card" style="flex:1;min-height:0;overflow:auto"><h2>놀이별 단계</h2><table><thead><tr><th>놀이터</th><th>놀이</th><th>지금 단계</th><th>끝낸 판</th></tr></thead><tbody>${rows}</tbody></table></div>
+<div class="card" style="flex:1;min-height:0;overflow:auto"><h2>놀이별 단계 <span style="font-size:15px;color:#6B5546">숫자를 누르면 그 단계부터 시작하고, 그 뒤에는 저절로 오르내려요</span></h2><table><thead><tr><th>놀이터</th><th>놀이</th><th>지금 단계</th><th>끝낸 판</th></tr></thead><tbody>${rows}</tbody></table></div>
 <div class="card" style="display:flex;align-items:center;gap:18px;padding-top:10px;padding-bottom:10px"><h2 style="margin:0;white-space:nowrap">글자뜰 낱자 묶음</h2><div class="seg" role="group" aria-label="글자뜰 낱자 묶음">${[1, 2, 3, 4, 5].map(b => `<button data-bundle="${b}" aria-pressed="${(store.state.han.bundle || 1) === b}" style="height:52px">${b}</button>`).join('')}</div><div style="font-size:15px;color:#6B5546;line-height:1.35">지금 묶음까지의 낱자: ${BUNDLES.slice(1, (store.state.han.bundle || 1) + 1).map(x => x.c + x.v).join(' ')}<br>${PER_BUNDLE}판을 끝내면 다음 묶음이 열려요. 같은 놀이는 ${PER_GAME}판까지만 세요 (지금 ${store.state.han.n || 0}판)</div></div>
 <div style="display:grid;grid-template-columns:1.7fr 1fr 1fr;gap:16px">
 <div class="card"><h2>하루 놀이 시간</h2><div class="seg" role="group" aria-label="하루 놀이 시간">${[10, 15, 20, 30].map(m => `<button data-limit="${m}" aria-pressed="${s.limit === m}">${m}분</button>`).join('')}</div></div>
@@ -267,5 +267,11 @@ export function parent(root, nav) {
   root.querySelectorAll('[data-limit]').forEach(b => b.addEventListener('click', () => { s.limit = +b.dataset.limit; store.save(); re(); }));
   root.querySelectorAll('[data-bundle]').forEach(b => b.addEventListener('click', () => { store.state.han.probed = true; setBundle(+b.dataset.bundle); re(); }));
   root.querySelector('[data-el="voice"]').addEventListener('click', () => { s.voice = !s.voice; store.save(); re(); });
+  // 단계 고르기: 표를 내려 둔 자리가 처음으로 돌아가지 않게 화면을 다시 그리지 않고 바뀐 것만 고친다
+  root.querySelectorAll('[data-stage]').forEach(b => b.addEventListener('click', () => {
+    store.setStage(b.dataset.game, +b.dataset.stage);
+    b.parentElement.querySelectorAll('[data-stage]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    root.querySelector('[data-el="level"]').textContent = store.level(rdy.map(g => g.id));
+  }));
   root.querySelector('[data-el="reset"]').addEventListener('click', () => { if (parent.armed) { parent.armed = false; store.reset(); } else parent.armed = true; re(); });
 }
