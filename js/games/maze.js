@@ -128,7 +128,7 @@ export default {
     const n = p.n, s = CELL[n], W = n * s, x0 = Math.round(512 - W / 2), y0 = Math.round(MID_Y - W / 2);
     const cx = c => x0 + (c % n) * s + s / 2, cy = c => y0 + Math.floor(c / n) * s + s / 2;
     const k = s / 100, FLOOR = '#F6E7C3';
-    let path = [p.start], hasKey = false, doorOpen = false, hinted = [];
+    let path = [p.start], hasKey = false, doorOpen = false, hinted = [], last = null;   // last: 바로 앞에 누른 자리와 간 쪽
 
     // 덤불 벽: 뚫리지 않은 칸 사이마다 선을 긋는다 (덤불 칸끼리는 이어 붙인다)
     let wall = `M${x0} ${y0}H${x0 + W}V${y0 + W}H${x0}Z`, bush = '';
@@ -160,7 +160,7 @@ ${p.key >= 0 ? at(p.key, keyArt, 'data-el="key"') : ''}
       const x = c % n, y = (c - x) / n;
       const what = c === p.goal ? ', 도토리' : c === p.key ? ', 열쇠' : c === p.door ? ', 문' : !p.open[c] ? ', 덤불' : c === p.start ? ', 출발' : '';
       const b = h(`<button aria-label="${y + 1}째 줄 ${x + 1}째 칸${what}" data-c="${c}" data-w="${p.open[c]}" style="position:absolute;left:${x0 + x * s}px;top:${y0 + y * s}px;width:${s}px;height:${s}px;background:transparent;border:0;border-radius:${Math.round(s * .24)}px;padding:0;display:flex;align-items:center;justify-content:center"></button>`);
-      b.addEventListener('click', e => { if (e.detail && !hinted.includes(b)) steer(e); else tap(c); });   // 키보드로 누르거나 힌트 별을 누르면 그 칸으로
+      b.addEventListener('click', e => { if (e.detail && !hinted.includes(b)) steer(e); else { last = { x: e.clientX, y: e.clientY, t: e.timeStamp, d: null }; tap(c); } });   // 키보드로 누르거나 힌트 별을 누르면 그 칸으로
       el.append(b); return b;
     });
     const aw = Math.round(s * .6);
@@ -196,12 +196,17 @@ ${p.key >= 0 ? at(p.key, keyArt, 'data-el="key"') : ''}
     // 누른 곳이 보리의 어느 쪽인지 보고, 뚫린 쪽 가운데 가장 가까운 쪽으로 간다
     function steer(e) {
       if (api.solved) return;
-      const b = pad.getBoundingClientRect(), z = b.width / 1700, cur = path[path.length - 1];
+      const b = pad.getBoundingClientRect(), z = b.width / 1700, cur = path[path.length - 1], from = path[path.length - 2];
       const dx = (e.clientX - b.left) / z - 338 - cx(cur), dy = (e.clientY - b.top) / z + 112 - cy(cur), len = Math.hypot(dx, dy);
       if (len < s * .3) return;   // 보리를 눌렀다
+      const score = q => q.near - (cur + q.d[0] + q.d[1] * n === from ? .15 : 0);   // 대각선으로 애매하게 눌렀으면 온 쪽보다 앞으로
+      const [go] = DIRS.filter(d => p.open[cur] & d[2]).map(d => ({ d, near: (d[0] * dx + d[1] * dy) / len })).sort((a, b) => score(b) - score(a));
+      // 같은 자리를 빠르게 두 번 눌렀는데 보리가 이미 지나쳐 다른 쪽이 됐으면 넘긴다 (방금 간 길을 되돌아가지 않게)
+      const twice = last && e.timeStamp - last.t < 500 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < s * z * .5;
+      if (twice && (go.d !== last.d || go.near < .5)) return;
       clearHint();
-      const [go] = DIRS.filter(d => p.open[cur] & d[2]).map(d => ({ d, near: (d[0] * dx + d[1] * dy) / len })).sort((a, b) => b.near - a.near);
       if (go.near < .5) { shake(); api.say('거긴 막혔어. 화살표가 있는 쪽을 눌러 봐!'); return; }
+      last = { x: e.clientX, y: e.clientY, t: e.timeStamp, d: go.d };
       run(go.d);
     }
     function run([dx, dy, bit]) {   // 꺾이는 곳, 갈림길, 막다른 길, 열쇠, 문, 도토리에서 멈춘다
