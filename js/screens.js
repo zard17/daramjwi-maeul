@@ -5,7 +5,7 @@ import { makeRng, hashStr } from './rng.js';
 import { speak } from './speech.js';
 import * as store from './store.js';
 import { GAMES, ZONES, byId, villageById, zoneById, ready, villageOf } from './games/index.js';
-import { MAXB, BUNDLES, PER_BUNDLE } from './hangul.js';
+import { BUNDLES, PER_BUNDLE, PER_GAME, setBundle } from './hangul.js';
 const { C } = art;
 const zoneIcon = z => zoneById(z).icon;
 // 놀이터별 스티커 그림
@@ -256,7 +256,7 @@ export function parent(root, nav) {
 <div class="card"><h2>오늘 놀이 시간</h2><div style="font-size:28px">${min}분 <span style="font-size:20px;color:#6B5546">/ ${s.limit}분</span></div></div>
 <div class="card"><h2>모은 스티커</h2><div style="font-size:28px">${store.state.stickers.length}개</div></div></div>
 <div class="card" style="flex:1;min-height:0;overflow:auto"><h2>놀이별 단계 <span style="font-size:15px;color:#6B5546">숫자를 누르면 그 단계부터 시작하고, 그 뒤에는 저절로 오르내려요</span></h2><table><thead><tr><th>놀이터</th><th>놀이</th><th>지금 단계</th><th>끝낸 판</th></tr></thead><tbody>${rows}</tbody></table></div>
-<div class="card" style="display:flex;align-items:center;gap:18px;padding-top:10px;padding-bottom:10px"><h2 style="margin:0;white-space:nowrap">글자뜰 낱자 묶음</h2><div class="seg" role="group" aria-label="글자뜰 낱자 묶음">${[1, 2, 3, 4, 5].map(b => `<button data-bundle="${b}" aria-pressed="${(store.state.han.bundle || 1) === b}" style="height:52px">${b}</button>`).join('')}</div><div style="font-size:15px;color:#6B5546;line-height:1.35">지금 묶음까지의 낱자: ${BUNDLES.slice(1, (store.state.han.bundle || 1) + 1).map(x => x.c + x.v).join(' ')}<br>${PER_BUNDLE}판을 끝낼 때마다 다음 묶음이 열려요 (지금 ${store.state.han.n || 0}판)</div></div>
+<div class="card" style="display:flex;align-items:center;gap:18px;padding-top:10px;padding-bottom:10px"><h2 style="margin:0;white-space:nowrap">글자뜰 낱자 묶음</h2><div class="seg" role="group" aria-label="글자뜰 낱자 묶음">${[1, 2, 3, 4, 5].map(b => `<button data-bundle="${b}" aria-pressed="${(store.state.han.bundle || 1) === b}" style="height:52px">${b}</button>`).join('')}</div><div style="font-size:15px;color:#6B5546;line-height:1.35">지금 묶음까지의 낱자: ${BUNDLES.slice(1, (store.state.han.bundle || 1) + 1).map(x => x.c + x.v).join(' ')}<br>${PER_BUNDLE}판을 끝내면 다음 묶음이 열려요. 같은 놀이는 ${PER_GAME}판까지만 세요 (지금 ${store.state.han.n || 0}판)</div></div>
 <div style="display:grid;grid-template-columns:1.7fr 1fr 1fr;gap:16px">
 <div class="card"><h2>하루 놀이 시간</h2><div class="seg" role="group" aria-label="하루 놀이 시간">${[10, 15, 20, 30].map(m => `<button data-limit="${m}" aria-pressed="${s.limit === m}">${m}분</button>`).join('')}</div></div>
 <div class="card"><h2>보리 목소리</h2><button class="tog" data-el="voice" aria-pressed="${s.voice}">${s.voice ? '켜짐' : '꺼짐'}</button></div>
@@ -265,7 +265,7 @@ export function parent(root, nav) {
   const re = () => parent(root, nav);
   root.querySelector('[data-el="home"]').addEventListener('click', () => { parent.armed = false; nav('home'); });
   root.querySelectorAll('[data-limit]').forEach(b => b.addEventListener('click', () => { s.limit = +b.dataset.limit; store.save(); re(); }));
-  root.querySelectorAll('[data-bundle]').forEach(b => b.addEventListener('click', () => { const h = store.state.han; h.bundle = +b.dataset.bundle; h.n = 0; h.probed = true; store.save(); re(); }));
+  root.querySelectorAll('[data-bundle]').forEach(b => b.addEventListener('click', () => { store.state.han.probed = true; setBundle(+b.dataset.bundle); re(); }));
   root.querySelector('[data-el="voice"]').addEventListener('click', () => { s.voice = !s.voice; store.save(); re(); });
   // 단계 고르기: 표를 내려 둔 자리가 처음으로 돌아가지 않게 화면을 다시 그리지 않고 바뀐 것만 고친다
   root.querySelectorAll('[data-stage]').forEach(b => b.addEventListener('click', () => {

@@ -16,7 +16,7 @@ export function nav(name, p = {}) {
     stopGame = playRound(root, game, {
       fixedStage: p.fixedStage,
       onHome: () => { stopGame = null; nav(p.zone ? 'stages' : 'home', { zone: p.zone }); },
-      onDone: () => { stopGame = null; const { onRound } = villageById(villageOf(game.zone)); if (onRound) onRound(); nav('reward', { game, dailyRun: !!p.daily }); },
+      onDone: () => { stopGame = null; const { onRound } = villageById(villageOf(game.zone)); if (onRound) onRound(game.id); nav('reward', { game, dailyRun: !!p.daily }); },
       onLimit: () => { stopGame = null; nav('bye'); },
     });
   } else (screens[name] || town[name])(root, nav, p);

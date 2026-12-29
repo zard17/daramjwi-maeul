@@ -48,10 +48,18 @@ export const WORDS = () => ALL.filter(x => hasPic(x.w));
 export const pic = (w, size = 120) => `<svg role="img" aria-label="${w} 그림" width="${size}" height="${size}" viewBox="0 0 100 100" fill="none" stroke="#3B2A20" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${PICS[w] || `<rect x="6" y="6" width="88" height="88" rx="12" fill="#fff" stroke-dasharray="4 6"/><text x="50" y="60" text-anchor="middle" font-size="26" fill="#3B2A20" stroke="none">${w}</text>`}</svg>`;
 
 // 지금 묶음. 한 묶음에서 8판을 끝내면 다음 묶음이 열린다(보호자 화면에서 바꿀 수 있다).
+// 같은 놀이는 묶음마다 2판까지만 센다: 한 놀이만 되풀이해서 새 낱자가 열리지 않게, 적어도 네 가지 놀이를 하게.
 export const han = () => store.state.han;
 export const bundle = () => Math.min(MAXB, Math.max(1, han().bundle || 1));
 export const PER_BUNDLE = 8;
-export function roundDone() { const h = han(); h.n = (h.n || 0) + 1; if (h.n >= PER_BUNDLE && bundle() < MAXB) { h.bundle = bundle() + 1; h.n = 0; } store.save(); }
+export const PER_GAME = 2;
+// han.n = 이 묶음에서 센 판 수, han.by = 놀이별로 센 판 수
+export function setBundle(b) { Object.assign(han(), { bundle: Math.min(MAXB, Math.max(1, b)), n: 0, by: {} }); store.save(); }
+export function roundDone(id) {
+  const h = han(), by = h.by || (h.by = {}); if ((by[id] || 0) >= PER_GAME) return;
+  by[id] = (by[id] || 0) + 1; h.n = (h.n || 0) + 1;
+  if (h.n >= PER_BUNDLE && bundle() < MAXB) setBundle(bundle() + 1); else store.save();
+}
 // 지금 묶음까지의 낱말(받침 없는 것). opts: { min, max 묶음, len: 글자 수 또는 [최소, 최대], batchim: true면 받침 낱말도 }
 export function words({ min = 1, max = bundle(), len, batchim = false } = {}) {
   const [l0, l1] = Array.isArray(len) ? len : len ? [len, len] : [1, 9];
