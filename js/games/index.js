@@ -44,12 +44,13 @@ export const GAMES = [count, more, sequence, match, rods, split, onemore, addsub
   wpair, clap, wsplit, samech, swap, make, table, alike,
   shellword, treasure];
 export const byId = id => GAMES.find(g => g.id === id);
-// 마을: 숫자숲(수학), 글자뜰(한글). 놀이터(zone)는 v로 마을에 속한다.
+// 마을: 숫자숲(수학), 글자뜰(한글), 영어섬(영어). 놀이터(zone)는 v로 마을에 속한다.
 // sky·hills: 홈 배경색(하늘, [뒤 언덕, 앞 언덕]). probe: 처음 들어갈 때 한 번 여는 화면(store.state[id].probed로 기억). onRound(놀이 id): 한 판을 끝낼 때마다 부를 일.
 // 마을을 더할 때: 여기 한 줄, 아래 ZONES, store.js의 DAILY 한 줄, town.js의 SCENE 그림. probe를 쓰면 store.js의 defaults에 그 마을 자리({ probed: false })도 필요하다.
 export const VILLAGES = [
   { id: 'num', name: '숫자숲', say: '숫자랑 모양 놀이', sky: '#CFEAF5', hills: ['#A9D58A', '#8CC66B'] },
   { id: 'han', name: '글자뜰', say: '글자랑 낱말 놀이', sky: '#FFE9C9', hills: ['#D3E6A4', '#B1D680'], probe: 'probe', onRound: roundDone },
+  { id: 'eng', name: '영어섬', say: '영어 읽기 놀이', sky: '#BDE4F2', hills: ['#B5DB94', '#F0D6A0'] },
 ];
 export const villageById = id => VILLAGES.find(v => v.id === id) || VILLAGES[0];
 export const ZONES = [
@@ -63,9 +64,8 @@ export const ZONES = [
   { id: 'chop', v: 'han', label: '쪼개기', name: '낱말 쪼개기', place: '쪼개기 방앗간', icon: 'chop', roof: C.HONEY, x: 340, y: 92 },
   { id: 'fab', v: 'han', label: '만들기', name: '글자 만들기', place: '글자 공장', icon: 'fab', roof: C.SKY, x: 610, y: 150 },
   { id: 'lib', v: 'han', label: '글자표', name: '글자표·구별', place: '글자표 도서관', icon: 'lib', roof: C.LEAF, x: 470, y: 400 },
-  // 영어섬: 놀이가 더 준비될 때까지 VILLAGES에 넣지 않아 아이에게 보이지 않는다
-  { id: 'shell', v: 'eng', label: '낱말', name: '낱말 읽기', place: '조개 가게', icon: 'word', roof: C.BERRY, x: 340, y: 150 },
-  { id: 'beach', v: 'eng', label: '문장', name: '문장 읽기', place: '보물 해변', icon: 'lib', roof: C.HONEY, x: 640, y: 300 },
+  { id: 'shell', v: 'eng', label: '낱말', name: '낱말 읽기', place: '조개 가게', icon: 'shell', roof: C.BERRY, x: 230, y: 130 },
+  { id: 'beach', v: 'eng', label: '문장', name: '문장 읽기', place: '보물 해변', icon: 'chest', roof: C.HONEY, x: 620, y: 150 },
 ];
 export const zoneById = id => ZONES.find(z => z.id === id);
 export const villageOf = zone => zoneById(zone).v || 'num';

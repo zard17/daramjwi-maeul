@@ -15,7 +15,7 @@ const SCENE = BEACH + `<rect x="-338" y="520" width="1700" height="26" fill="${C
 const BASKET = `<path d="M30 60 Q30 6 100 6 Q170 6 170 60" stroke-width="12"/><path d="M30 60 Q30 6 100 6 Q170 6 170 60" stroke="${C.WOOD}" stroke-width="6"/><path d="M12 60 H188 L170 128 Q168 136 158 136 H42 Q32 136 30 128Z" fill="#E2B27C"/><path d="M18 82 H182 M24 106 H176 M56 62 L64 134 M100 62 V134 M144 62 L136 134" stroke="${C.WOOD}" stroke-width="4"/><rect x="6" y="52" width="188" height="18" rx="9" fill="${C.WOOD}"/>`;
 
 export default {
-  id: 'shellword', zone: 'shell', name: '조개 단어 찾기', comingSoon: true,   // 영어섬을 여는 PR에서 이 표시를 지운다
+  id: 'shellword', zone: 'shell', name: '조개 단어 찾기',
   iconArt: `<g transform="scale(.48)" stroke-width="6">${SHELL}</g>`,
   key: p => p.w,
   generate(stage, rng) {
@@ -66,7 +66,7 @@ export default {
       const x = live();
       if (x.length > 1 || (x.length && marked)) dim(api.rng.pick(x));
       mark();
-      if (marked) api.say('노란 글자를 잘 봐! 어떤 물건일까?');
+      if (marked) api.say('색칠한 글자를 잘 봐! 어떤 물건일까?');
       else { right.classList.add('pulse'); api.say('반짝이는 물건을 눌러 봐!'); }
     });
     api.say('글자를 읽고 맞는 물건을 찾아봐!');
