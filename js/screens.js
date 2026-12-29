@@ -4,7 +4,7 @@ import { h } from './ui.js';
 import { makeRng, hashStr } from './rng.js';
 import { speak } from './speech.js';
 import * as store from './store.js';
-import { GAMES, ZONES, VILLAGES, byId, zoneById, ready, villageOf } from './games/index.js';
+import { GAMES, ZONES, byId, villageById, zoneById, ready, villageOf } from './games/index.js';
 import { MAXB, BUNDLES, PER_BUNDLE } from './hangul.js';
 const { C } = art;
 const zoneIcon = z => zoneById(z).icon;
@@ -13,10 +13,10 @@ const sticker = (z, w) => z === 'num' ? art.apple(w) : z === 'op' ? art.acorn(w)
 const bubble = (x, y, w, text) => `<div class="bubble" style="left:${x}px;top:${y}px;width:${w}px">${text}</div>`;
 
 // 오늘의 놀이: 날짜로 정해지는 서로 다른 놀이 4개 (만들어진 놀이가 4개보다 적으면 있는 만큼)
-const village = () => store.state.village === 'han' ? 'han' : 'num';
+const village = () => villageById(store.state.village).id;
 export function daily(v = village()) {
-  const key = v === 'han' ? 'dailyHan' : 'daily', t = store.today();
-  if (store.state[key].date !== t) { store.state[key] = { date: t, ids: makeRng(hashStr(v === 'han' ? t + v : t)).shuffle(ready(v).map(g => g.id)).slice(0, 4), done: [] }; store.save(); }
+  const key = store.DAILY[v], t = store.today();
+  if (store.state[key].date !== t) { store.state[key] = { date: t, ids: makeRng(hashStr(v === 'num' ? t : t + v)).shuffle(ready(v).map(g => g.id)).slice(0, 4), done: [] }; store.save(); }
   return store.state[key];
 }
 
@@ -42,7 +42,7 @@ const HOME_TREES = [[40, 330], [520, 300, .8], [980, 470], [270, 470, .9], [600,
 const HOME_TREES_WIDE = [[745, 300, .7], [215, 255, .7], [505, 640, .9], [880, 640, .8], [445, 520, .7]];   // 넓은 화면에서 더 심는 나무
 
 export function home(root, nav, p = {}) {
-  const v = village(), han = v === 'han', vName = VILLAGES.find(x => x.id === v).name;
+  const v = village(), { name: vName, sky, hills } = villageById(v);
   const d = daily(v); const st = store.state.stickers.filter(s => villageOf(s.zone) === v);   // 스티커는 받은 마을에 붙인다
   const W = stageW(root), k = W / 1024, X = x => Math.round(x * k);
   // 아직 마을에 안 붙인 스티커: 최근 4개까지만 아이가 직접 붙이고, 그보다 오래된 것은 풀밭에 알아서 붙여 둔다.
@@ -61,12 +61,12 @@ export function home(root, nav, p = {}) {
   const left = d.ids.filter(id => !d.done.includes(id)).length;
   const treeList = (k > 1.25 ? HOME_TREES.concat(HOME_TREES_WIDE) : HOME_TREES).map(([x, y, sc = 1]) => [X(x), y, sc]);
   const road = art.stretch('M155 345 Q270 250 385 285 T625 345 Q760 335 875 295 Q990 430 730 615 Q580 690 450 595', k);
-  root.innerHTML = `<div class="scr" style="background:${han ? '#FFE9C9' : '#CFEAF5'}">
+  root.innerHTML = `<div class="scr" style="background:${sky}">
 <svg aria-hidden="true" width="${W}" height="768" viewBox="0 0 ${W} 768" style="position:absolute;left:0;top:0" stroke-linecap="round" stroke-linejoin="round">
 <circle cx="${X(560)}" cy="70" r="46" fill="${C.HONEY}" stroke="${C.INK}" stroke-width="3"/>
 ${art.cloud(X(442) - 42, 74)}${k > 1.25 ? art.cloud(X(700), 60, .8) + art.cloud(X(250), 96, .7) : ''}
-<path d="${art.stretch('M0 250 Q180 140 400 220 T760 180 Q900 150 1024 220 V768 H0Z', k)}" fill="${han ? '#D3E6A4' : '#A9D58A'}"/>
-<path d="${art.stretch('M0 470 Q260 360 520 440 T1024 400 V768 H0Z', k)}" fill="${han ? '#B1D680' : '#8CC66B'}"/>
+<path d="${art.stretch('M0 250 Q180 140 400 220 T760 180 Q900 150 1024 220 V768 H0Z', k)}" fill="${hills[0]}"/>
+<path d="${art.stretch('M0 470 Q260 360 520 440 T1024 400 V768 H0Z', k)}" fill="${hills[1]}"/>
 <path d="${road}" fill="none" stroke="#FFE3B8" stroke-width="30"/>
 <path d="${road}" fill="none" stroke="#D9A566" stroke-width="4" stroke-dasharray="2 18"/>
 ${art.trees(treeList)}

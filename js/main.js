@@ -2,9 +2,8 @@
 import * as store from './store.js';
 import * as screens from './screens.js';
 import { playRound } from './engine.js';
-import { byId, villageOf } from './games/index.js';
+import { byId, villageOf, villageById } from './games/index.js';
 import * as town from './town.js';
-import { roundDone } from './hangul.js';
 
 const fit = document.getElementById('fit'), root = document.getElementById('stage');
 let current = 'home', lastP = {}, stopGame = null, W = 0;
@@ -17,7 +16,7 @@ export function nav(name, p = {}) {
     stopGame = playRound(root, game, {
       fixedStage: p.fixedStage,
       onHome: () => { stopGame = null; nav(p.zone ? 'stages' : 'home', { zone: p.zone }); },
-      onDone: () => { stopGame = null; if (villageOf(game.zone) === 'han') roundDone(); nav('reward', { game, dailyRun: !!p.daily }); },
+      onDone: () => { stopGame = null; const { onRound } = villageById(villageOf(game.zone)); if (onRound) onRound(); nav('reward', { game, dailyRun: !!p.daily }); },
       onLimit: () => { stopGame = null; nav('bye'); },
     });
   } else (screens[name] || town[name])(root, nav, p);
