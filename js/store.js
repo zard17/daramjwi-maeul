@@ -23,7 +23,7 @@ export function recordProblem(id, wrongs, helped = false) {
   save(); return changed;
 }
 // 보호자가 단계를 직접 고름. 이어 온 기록을 비워, 고른 단계에서 자동 난이도가 새로 시작한다.
-export function setStage(id, stage) { const g = game(id); g.stage = stage; g.streak = 0; g.stuck = 0; save(); }
+export function setStage(id, stage) { const g = game(id); if (g.stage === stage) return; g.stage = stage; g.streak = 0; g.stuck = 0; save(); }
 // 풀던 판의 자리: at = 그 판에서 이미 끝낸 문제 수. 한 판을 끝내면 0으로 돌아간다.
 export function keepPlace(id, at) { game(id).at = at; save(); }
 export function finishRound(id, zone) { const g = game(id); g.rounds++; g.at = 0; state.stickers.push({ game: id, zone, date: today() }); for (const d of Object.values(DAILY).map(k => state[k])) if (d.date === today() && d.ids.includes(id) && !d.done.includes(id)) d.done.push(id); save(); }
