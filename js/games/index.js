@@ -42,7 +42,7 @@ export const GAMES = [count, more, sequence, match, rods, split, onemore, addsub
   wpair, clap, wsplit, samech, swap, make, table, alike];
 export const byId = id => GAMES.find(g => g.id === id);
 // 마을: 숫자숲(수학), 글자뜰(한글). 놀이터(zone)는 v로 마을에 속한다.
-// sky·hills: 홈 배경색(하늘, [뒤 언덕, 앞 언덕]). probe: 처음 들어갈 때 한 번 여는 화면(store.state[id].probed로 기억). onRound: 한 판을 끝낼 때마다 부를 일.
+// sky·hills: 홈 배경색(하늘, [뒤 언덕, 앞 언덕]). probe: 처음 들어갈 때 한 번 여는 화면(store.state[id].probed로 기억). onRound(놀이 id): 한 판을 끝낼 때마다 부를 일.
 // 마을을 더할 때: 여기 한 줄, 아래 ZONES, store.js의 DAILY 한 줄, town.js의 SCENE 그림. probe를 쓰면 store.js의 defaults에 그 마을 자리({ probed: false })도 필요하다.
 export const VILLAGES = [
   { id: 'num', name: '숫자숲', say: '숫자랑 모양 놀이', sky: '#CFEAF5', hills: ['#A9D58A', '#8CC66B'] },
