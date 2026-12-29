@@ -56,9 +56,9 @@ button:focus-visible{outline:4px solid var(--forest);outline-offset:3px}
 .item.on{border-color:var(--honey);background:rgba(255,255,255,.75)}
 .item .n{position:absolute;right:-8px;top:-8px;min-width:36px;height:36px;border-radius:18px;background:var(--honey);border:3px solid var(--ink);font-size:22px;line-height:30px;text-align:center;padding:0 4px}
 /* home */
-.house{position:absolute;width:170px;display:flex;flex-direction:column;align-items:center;background:transparent;border:0;padding:0}
+.house{position:absolute;z-index:1;width:170px;display:flex;flex-direction:column;align-items:center;background:transparent;border:0;padding:0}
 .house .lab{background:#fff;border:3px solid var(--ink);border-radius:30px;padding:4px 20px;font-size:26px;margin-top:-6px;box-shadow:0 4px 0 rgba(59,42,32,.2)}
-.stk{position:absolute;width:52px;height:52px;border-radius:50%;background:#fff;border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 rgba(59,42,32,.2)}
+.stk{position:absolute;z-index:1;width:52px;height:52px;border-radius:50%;background:#fff;border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 rgba(59,42,32,.2)}
 .stk b{position:absolute;right:-10px;bottom:-8px;min-width:26px;height:26px;border-radius:13px;background:var(--honey);border:2px solid var(--ink);font-size:16px;line-height:22px;text-align:center;font-weight:400}
 .daily{position:absolute;right:20px;top:624px;width:438px;background:var(--paper);border:3px solid var(--ink);border-radius:28px;padding:8px 14px 12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 5px 0 rgba(59,42,32,.2)}
 .daily .row{display:flex;gap:10px}
