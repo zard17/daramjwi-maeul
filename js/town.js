@@ -4,7 +4,7 @@ import { speak, hasKorean } from './speech.js';
 import * as store from './store.js';
 import { makeRng } from './rng.js';
 import { VILLAGES, villageById, ready } from './games/index.js';
-import { near, BUNDLES, MAXB } from './hangul.js';
+import { near, BUNDLES, setBundle } from './hangul.js';
 const { C } = art;
 const bubble = (x, y, w, text) => `<div class="bubble" style="left:${x}px;top:${y}px;width:${w}px">${text}</div>`;
 const T = (ch, x, y, fs, fill = C.INK) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Jua,sans-serif" font-size="${fs}" fill="${fill}" stroke="none">${ch}</text>`;
@@ -47,7 +47,7 @@ export function probe(root, nav) {
   if (ready('han').some(g => store.game(g.id).rounds > 0)) { store.state.han.probed = true; store.save(); nav('home'); return; }
   if (!hasKorean()) { nav('home'); return; }
   const rng = makeRng(); let b = 1, i = 0, miss = 0, busy = false;
-  const finish = start => { const h = store.state.han; h.probed = true; h.bundle = Math.min(MAXB, Math.max(1, start)); h.n = 0; store.save(); nav('home'); };
+  const finish = start => { const h = store.state.han; h.probed = true; setBundle(start); nav('home'); };
   function ask() {
     const ans = ASK[b][i], opts = rng.shuffle([ans, ...rng.shuffle(near(ans, b)).slice(0, 2)]);
     busy = false;
