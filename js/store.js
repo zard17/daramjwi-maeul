@@ -14,7 +14,7 @@ export const today = () => { const d = new Date(); return `${d.getFullYear()}-${
 export function game(id) { return state.games[id] || (state.games[id] = { stage: 1, streak: 0, stuck: 0, rounds: 0 }); }
 // 자동 난이도: 한 문제를 끝낼 때마다 부른다. wrongs = 그 문제에서 틀린 횟수.
 // 틀림 없이 3번 이어 성공 → 한 단계 위. 2번 이상 틀린 문제가 2개 쌓이면 → 한 단계 아래.
-// helped = 영어 읽기 놀이에서 듣기나 힌트의 도움을 받음: 틀리지 않았어도 이어 성공에 넣지 않고, 이어 온 횟수를 끊지도 않는다.
+// helped = 담이 힌트(모든 놀이)나 영어 읽기 놀이의 듣기 버튼으로 도움을 받음: 틀리지 않았어도 이어 성공에 넣지 않고, 이어 온 횟수를 끊지도 않는다.
 export function recordProblem(id, wrongs, helped = false) {
   const g = game(id); let changed = null;
   if (wrongs === 0 && helped) { /* 그대로 */ }

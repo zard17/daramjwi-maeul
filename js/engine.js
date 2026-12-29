@@ -56,7 +56,7 @@ export function playRound(root, game, opts) {
       stage, rng, say,
       get solved() { return solved; },
       setHint(x) { hint = x; },
-      helped() { if (!solved) helped = true; },   // 영어 읽기 놀이: 듣기 버튼이나 힌트로 도움을 받음
+      helped() { if (!solved) helped = true; },   // 영어 읽기 놀이: 듣기 버튼으로 도움을 받음 (담이 힌트는 아래 hint 버튼이 모든 놀이에서 표시한다)
       wrong(text) {
         if (solved) return; wrongs++;
         say(text || '괜찮아! 다시 해 보자.', { en: lastEn });   // 듣기 놀이면 낱말을 다시 들려준다
@@ -86,7 +86,7 @@ export function playRound(root, game, opts) {
   const again = () => lastSay && say(lastSay, { en: lastEn });
   $('again').addEventListener('click', again);
   $('say').addEventListener('click', again);   // 말풍선을 눌러도 다시 들려준다
-  $('hint').addEventListener('click', () => { if (!solved) runHint(); });
+  $('hint').addEventListener('click', () => { if (!solved) { helped = true; runHint(); } });   // 힌트를 받고 맞히면 칭찬은 같고 단계는 올리지 않는다
   $('next').addEventListener('click', () => {
     idx++;
     if (idx >= ROUNDS) { end(); store.finishRound(game.id, game.zone); opts.onDone({ game, stage: stageNow() }); return; }
