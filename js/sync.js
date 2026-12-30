@@ -31,6 +31,9 @@ export const linked = () => !!meta.refresh;
 // last 마지막으로 맞춘 시각, err '' | 'offline' | 'login' 다시 로그인해야 함 | 'denied' 허락되지 않은 계정 | 'version' 앱이 옛 버전 | 'server'
 export const status = () => ({ linked: linked(), last: meta.last, err: meta.err });
 
+// 이 기기에서 받은 스티커인지. 다른 기기에서 받아 아직 안 붙인 것은 그 기기에서 붙인다
+export const mine = s => !s.k || s.k.startsWith(meta.dev + '-');
+
 // ── 바뀐 시각: 저장할 때마다 무엇이 달라졌는지 견줘 t에 적는다
 const parts = () => {
   const p = { settings: JSON.stringify(state.settings), han: JSON.stringify(state.han) };
@@ -163,7 +166,7 @@ function merge(R) {
 let running = null, again = false;
 const listeners = [];
 export const onChange = f => listeners.push(f);   // 다른 기기의 진도가 들어와 화면이 달라질 수 있을 때
-const shown = () => JSON.stringify([state.games, state.stickers.length, state.settings, state.han, state.eng, Object.values(store.DAILY).map(k => state[k]), state.time.other]);
+const shown = () => JSON.stringify([state.games, state.stickers.map(s => [s.x, s.y]), state.settings, state.han, state.eng, Object.values(store.DAILY).map(k => state[k]), state.time.other]);
 
 async function once() {
   const uid = meta.uid, stopped = () => meta.uid !== uid || !meta.refresh;
@@ -213,6 +216,10 @@ export function sync() {
   return running;
 }
 let timer = null;
+// 켜 둔 채 가만히 있는 기기에도 다른 기기의 진도가 들어오게 가끔 부른다(main.js). 달라진 것이 없으면 한 번에 문서 하나를 읽기만 한다.
+// 사람이 고쳐야 하는 문제(다시 로그인, 옛 버전)일 때는 되풀이하지 않는다
+export const POLL = 30;   // 초. 온종일 켜 두어도 기기 하나에 하루 2,880번이라 무료 한도(하루 읽기 5만 번) 안이다
+export function poll() { if (linked() && navigator.onLine !== false && ['', 'offline', 'server'].includes(meta.err)) sync(); }
 export function soon() { if (!linked()) return; clearTimeout(timer); timer = setTimeout(sync, 800); }
 
 // 이 기기의 기록과, 서버와 맞춘 흔적을 지운다
