@@ -42,6 +42,8 @@ addEventListener('resize', resize); root.addEventListener('focusout', () => setT
 if (!W) { W = 1024; document.documentElement.style.setProperty('--W', '1024px'); }
 // 놀이 화면에 있는 동안만 놀이 시간을 센다
 setInterval(() => { if (current === 'game' && !document.hidden) store.addPlay(1, lastP.id); }, 1000);
+// 다른 기기의 진도를 저절로 받는다. 놀이 중에는 하지 않고, 놀이를 마치고 나올 때 맞춘다(nav)
+setInterval(() => { if (current !== 'game' && !document.hidden) sync.poll(); }, sync.POLL * 1000);
 // 다른 기기의 진도가 들어오면 지도와 단계 길을 다시 그린다. 스티커를 붙이는 중이면 건드리지 않는다
 sync.onChange(() => { if ((current === 'home' || current === 'stages') && !root.querySelector('.placing')) screens[current](root, nav, { ...lastP, resized: true }); });
 window.__nf = { nav, store, sync, get W() { return W; } };   // 점검용

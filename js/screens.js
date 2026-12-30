@@ -54,7 +54,7 @@ export function home(root, nav, p = {}) {
   const loose = st.filter(s => s.x == null);
   loose.slice(0, -4).forEach((s, i) => { s.x = 60 + (i * 137) % 900; s.y = 470 + (i * 71) % 60; });
   if (loose.length > 4) store.save();
-  const todo = st.filter(s => s.x == null);
+  const todo = st.filter(s => s.x == null && sync.mine(s));
   const placedHtml = st.filter(s => s.x != null).slice(-60).map((s, i) => `<div class="placed" aria-hidden="true" style="left:${X(s.x)}px;top:${s.y}px;transform:rotate(${(i * 37) % 24 - 12}deg)">${sticker(s.zone, 34)}</div>`).join('');
   const hx = z => X(z.x + 85) - 85;   // 집은 가운데(x+85)를 기준으로 퍼뜨린다
   const houses = ZONES.filter(z => (z.v || 'num') === v).map(z => {
