@@ -9,7 +9,7 @@ export const state = defaults();
 { const l = load(); if (l && typeof l === 'object') for (const k of Object.keys(state)) if (l[k] != null) state[k] = (Array.isArray(state[k]) || typeof state[k] !== 'object') ? l[k] : { ...state[k], ...l[k] }; }
 const savers = [];
 export const onSave = f => savers.push(f);   // 저장할 때마다 부른다(sync.js)
-export function save() { savers.forEach(f => f()); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 메모리만 */ } }
+export function save() { try { savers.forEach(f => f()); } catch (e) { /* 기록을 저장하는 것이 먼저 */ } try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 메모리만 */ } }
 export function reset() { Object.assign(state, defaults()); save(); }
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 

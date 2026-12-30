@@ -7,7 +7,7 @@ import * as store from './store.js';
 import { GAMES, ZONES, byId, villageById, zoneById, ready, villageOf } from './games/index.js';
 import { report } from './english/report.js';
 import * as sync from './sync.js';
-import { linkText } from './link.js';
+import { linkText, WHY } from './link.js';
 import { BUNDLES, PER_BUNDLE, PER_GAME, setBundle } from './hangul.js';
 const { C } = art;
 const zoneIcon = z => zoneById(z).icon;
@@ -264,10 +264,10 @@ export function parent(root, nav) {
 <div class="card"><h2>하루 놀이 시간</h2><div class="seg" role="group" aria-label="하루 놀이 시간">${[10, 15, 20, 30].map(m => `<button data-limit="${m}" aria-pressed="${s.limit === m}">${m}분</button>`).join('')}</div></div>
 <div class="card"><h2>목소리</h2><button class="tog" data-el="voice" aria-pressed="${s.voice}">${s.voice ? '켜짐' : '꺼짐'}</button></div>
 <div class="card"><h2>기기 잇기</h2><button class="tog" data-el="link">${sync.linked() ? '연결 보기' : '연결하기'}</button><div style="font-size:14px;color:#6B5546;line-height:1.3;margin-top:4px">${linkText()}</div></div>
-<div class="card"><h2>기록</h2><button class="tog" data-el="reset">${parent.armed ? '정말 지울까요?' : '모두 지우기'}</button>${parent.armed ? `<div style="font-size:14px;color:#6B5546;line-height:1.3;margin-top:4px">${sync.linked() ? '연결된 모든 기기의 기록이 지워져요. ' : ''}지우려면 한 번 더 누르세요</div>` : ''}</div></div>
+<div class="card"><h2>기록</h2><button class="tog" data-el="reset">${parent.armed ? '정말 지울까요?' : '모두 지우기'}</button>${parent.armed ? `<div style="font-size:14px;color:#6B5546;line-height:1.3;margin-top:4px">${sync.linked() ? '연결된 모든 기기의 기록이 지워져요. ' : ''}지우려면 한 번 더 누르세요</div>` : parent.note ? `<div role="status" style="font-size:14px;color:#6B5546;line-height:1.3;margin-top:4px">${parent.note}</div>` : ''}</div></div>
 </div>`;
   const re = () => parent(root, nav);
-  root.querySelector('[data-el="home"]').addEventListener('click', () => { parent.armed = false; nav('home'); });
+  root.querySelector('[data-el="home"]').addEventListener('click', () => { parent.armed = false; if (!parent.busy) parent.note = ''; nav('home'); });
   root.querySelectorAll('[data-limit]').forEach(b => b.addEventListener('click', () => { s.limit = +b.dataset.limit; store.save(); re(); }));
   root.querySelectorAll('[data-bundle]').forEach(b => b.addEventListener('click', () => { store.state.han.probed = true; setBundle(+b.dataset.bundle); re(); }));
   root.querySelector('[data-el="voice"]').addEventListener('click', () => { s.voice = !s.voice; store.save(); re(); });
@@ -278,5 +278,11 @@ export function parent(root, nav) {
     root.querySelector('[data-el="level"]').textContent = store.level(rdy.map(g => g.id));
   }));
   root.querySelector('[data-el="link"]').addEventListener('click', () => { parent.armed = false; nav('link'); });
-  root.querySelector('[data-el="reset"]').addEventListener('click', () => { if (parent.armed) { parent.armed = false; sync.reset(); } else parent.armed = true; re(); });
+  root.querySelector('[data-el="reset"]').addEventListener('click', () => { 
+    if (parent.busy) return;
+    if (!parent.armed) { parent.armed = true; parent.note = ''; re(); return; }
+    // 연결돼 있으면 서버에서 지워진 것을 확인한 뒤에 이 기기도 지운다
+    parent.armed = false; parent.busy = true; parent.note = '지우고 있어요…'; re(); const here = root.firstElementChild;
+    sync.reset().then(err => { parent.busy = false; parent.note = err ? `지우지 못했어요. ${WHY[err] || WHY.server}` : '모두 지웠어요.'; if (here.isConnected) re(); });
+  });
 }

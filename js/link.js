@@ -1,7 +1,7 @@
 // 보호자 로그인 화면(기기 간 진도 잇기). 보호자 화면에서만 들어온다. 화면 키보드에 가리지 않게 칸을 위쪽에 둔다.
 import * as art from './art.js';
 import * as sync from './sync.js';
-const WHY = { offline: '인터넷에 연결되어 있지 않아요.', login: '다시 로그인해 주세요.', denied: '이 계정은 진도를 저장할 수 없어요. Firebase 보안 규칙을 확인해 주세요.', version: '앱을 새 버전으로 바꿔 주세요.', server: '서버와 맞추지 못했어요. 잠시 뒤 다시 해 주세요.' };
+export const WHY = { offline: '인터넷에 연결되어 있지 않아요.', login: '다시 로그인해 주세요.', denied: '이 계정은 진도를 저장할 수 없어요. Firebase 보안 규칙을 확인해 주세요.', version: '앱을 새 버전으로 바꿔 주세요.', server: '서버와 맞추지 못했어요. 잠시 뒤 다시 해 주세요.' };
 const when = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 // 보호자 화면 카드에 적는 한 줄
 export const linkText = () => { const s = sync.status(); return !s.linked ? '연결 안 됨' : s.err ? WHY[s.err] : s.last ? `연결됨 · ${when(s.last)}` : '연결됨'; };
@@ -26,7 +26,7 @@ ${!s.linked || s.err === 'login' ? `<div style="display:flex;gap:12px"><input da
     const email = $('email').value.trim(), pw = $('pw').value; if (!email || !pw) { say('이메일과 비밀번호를 적어 주세요.'); return; }
     busy = true; say('연결하고 있어요…'); $('pw').blur(); $('email').blur();
     try { await sync.login(email, pw); if (here.isConnected) link(root, nav); }
-    catch (err) { say(err.code === 'offline' ? WHY.offline : /TOO_MANY/.test(err.reason) ? '여러 번 틀려서 잠시 막혔어요. 조금 뒤에 다시 해 주세요.' : err.http === 400 ? '이메일이나 비밀번호가 맞지 않아요.' : WHY.server); }
+    catch (err) { say(WHY[err.code] && !err.http ? WHY[err.code] : /TOO_MANY/.test(err.reason) ? '여러 번 틀려서 잠시 막혔어요. 조금 뒤에 다시 해 주세요.' : err.http === 400 ? '이메일이나 비밀번호가 맞지 않아요.' : WHY.server); }
     busy = false;
   });
 }

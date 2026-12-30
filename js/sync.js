@@ -9,7 +9,8 @@
 //   스티커: 모두 더함(k로 구분) · 끝낸 판: 기기마다 센 수(rd)를 더함 · 오늘 놀이 시간: 기기마다 센 초를 더함
 //   놀이별 단계와 풀던 자리, 낱자 묶음, 설정: 나중에 바뀐 쪽(t). 처음 연결할 때는 바뀐 시각을 모르므로 판 수가 많은 쪽
 //   영어 스킬: 합친 뒤 스킬마다 최근 8개 · 오늘의 놀이에서 끝낸 것: 모두 더함
-//   모두 지우기: epoch가 커진다. 자기 epoch가 더 작은 기기는 가진 기록을 버리고 서버 것을 받는다
+//   모두 지우기: 인터넷이 될 때만 한다. 서버의 epoch가 커지고, 자기 epoch가 더 작은 기기는 가진 기록을 버리고 서버 것을 받는다
+//     (연결을 끊었다가 다시 로그인한 기기는 버리지 않고 처음 연결하는 기기처럼 합친다: 끊은 동안 논 것이 사라지지 않게)
 import * as store from './store.js';
 import { hashStr } from './rng.js';
 
@@ -21,8 +22,8 @@ const { state } = store;
 // ── 이 기기의 연결 정보 (진도와 따로 저장)
 const KEY = 'numberforest.sync';
 const newDev = () => [...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toString(36).padStart(2, '0')).join('');
-// uid 연결한 계정, refresh 로그인 유지 토큰(없으면 연결 안 됨), dev 기기 이름, fresh 아직 한 번도 안 맞춤, t 바뀐 시각, rd 기기별 판 수, n 스티커 번호, log 올린 날짜별 해시, wipe 서버 기록을 지워야 함
-const blank = () => ({ uid: '', refresh: '', dev: newDev(), fresh: true, epoch: 0, t: {}, rd: {}, n: 0, log: {}, wipe: false, last: 0, err: '' });
+// uid 연결한 계정, refresh 로그인 유지 토큰(없으면 연결 안 됨), dev 기기 이름, fresh 아직 한 번도 안 맞춤, t 바뀐 시각, rd 기기별 판 수, n 스티커 번호, log 올린 날짜별 해시, back 끊었다가 다시 로그인함, wipe 지우기 전의 날짜별 기록이 서버에 남아 있을 수 있음
+const blank = () => ({ uid: '', refresh: '', dev: newDev(), fresh: true, epoch: 0, t: {}, rd: {}, n: 0, log: {}, back: false, wipe: false, last: 0, err: '' });
 let meta = blank();
 try { const m = JSON.parse(localStorage.getItem(KEY)); if (m && m.dev) meta = { ...meta, ...m }; } catch (e) { /* 새로 시작 */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(meta)); } catch (e) { /* 메모리만 */ } };
@@ -40,7 +41,8 @@ let seen = parts();
 store.onSave(() => {
   if (!meta.uid) return;
   const now = parts(); let any = false;
-  for (const k of Object.keys(now)) if (now[k] !== seen[k]) { meta.t[k] = Date.now(); any = true; }
+  // 기기 시계가 서로 달라도, 받은 뒤에 바꾼 것은 받은 것보다 늦은 시각이 되게 한다
+  for (const k of new Set([...Object.keys(now), ...Object.keys(seen)])) if (now[k] !== seen[k]) { meta.t[k] = Math.max(Date.now(), (meta.t[k] || 0) + 1); any = true; }
   seen = now; if (any) keep();
 });
 
@@ -48,18 +50,23 @@ store.onSave(() => {
 let id = { token: '', until: 0 };
 const fail = code => Object.assign(new Error(code), { code });
 async function call(url, opt = {}) {
-  let res; try { res = await fetch(url, opt); } catch (e) { throw fail('offline'); }
-  const body = await res.json().catch(() => ({}));
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);   // 응답이 끝내 안 오면 인터넷이 없는 것으로 본다
+  let res, body;
+  try { res = await fetch(url, { ...opt, signal: stop.signal }); body = await res.json().catch(e => { if (res.ok) throw e; return {}; }); }
+  catch (e) { throw fail('offline'); } finally { clearTimeout(timer); }
   if (res.ok) return body;
   const err = Array.isArray(body) ? body[0]?.error : body.error;
   throw Object.assign(fail(res.status === 403 ? 'denied' : 'server'), { http: res.status, status: err?.status, reason: String(err?.message || '') });
 }
 export async function login(email, password) {
   const r = await call(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password, returnSecureToken: true }) });
-  if (meta.uid !== r.localId) meta = blank();   // 다른 계정이면 처음 연결하는 것과 같다
-  meta.uid = r.localId; meta.refresh = r.refreshToken; meta.err = ''; seen = parts();
-  id = { token: r.idToken, until: Date.now() + (r.expiresIn - 120) * 1000 }; keep();
-  return sync();
+  const before = meta, use = m => { meta = m; seen = parts(); keep(); };
+  use(meta.uid === r.localId ? { ...meta, back: meta.back || !meta.refresh } : { ...blank(), uid: r.localId });   // 다른 계정이면 처음 연결하는 것과 같다
+  meta.refresh = r.refreshToken; meta.err = ''; keep();
+  id = { token: r.idToken, until: Date.now() + (r.expiresIn - 120) * 1000 };
+  const s = await sync();
+  if (meta.uid === r.localId && meta.fresh && s.err) { id = { token: '', until: 0 }; use(before); throw fail(s.err); }   // 한 번도 맞추지 못한 계정: 전에 쓰던 연결로 되돌린다
+  return s;
 }
 // 연결 끊기: 더 올리지 않는다. 이 기기의 기록은 그대로 남고, 같은 계정으로 다시 로그인하면 이어진다
 export function logout() { meta.refresh = ''; meta.err = ''; id = { token: '', until: 0 }; keep(); }
@@ -77,17 +84,20 @@ async function token() {
 // ── Firestore
 const api = async (path, opt = {}) => call(FS + path, { ...opt, headers: { authorization: `Bearer ${await token()}`, 'content-type': 'application/json' } });
 const commit = writes => api(':commit', { method: 'POST', body: JSON.stringify({ writes }) });
+const RETRY = ['FAILED_PRECONDITION', 'ALREADY_EXISTS', 'ABORTED', 'NOT_FOUND'];   // 읽은 뒤에 다른 기기가 고침
 const name = path => `${DB}/users/${meta.uid}/${path}`;
 const str = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { stringValue: v }]));
 async function getState() {
   try { const d = await api(`/users/${meta.uid}/sync/state`); return { at: d.updateTime, data: JSON.parse(d.fields.json.stringValue) }; }
   catch (e) { if (e.http === 404) return { at: '', data: null }; throw e; }
 }
+// 모두 지우기 전에 올라간 날짜별 기록만 지운다
 async function wipeDays() {
-  for (;;) {
-    const r = await api(`/users/${meta.uid}/days?pageSize=300&mask.fieldPaths=date`), docs = r.documents || [];
-    if (!docs.length) return;
-    await commit(docs.map(d => ({ delete: d.name })));
+  for (let page = ''; ;) {
+    const r = await api(`/users/${meta.uid}/days?pageSize=300&mask.fieldPaths=epoch${page && '&pageToken=' + encodeURIComponent(page)}`);
+    const old = (r.documents || []).filter(d => +(d.fields?.epoch?.stringValue || 0) < meta.epoch);
+    if (old.length) await commit(old.map(d => ({ delete: d.name })));
+    if (!(page = r.nextPageToken)) return;
   }
 }
 
@@ -104,7 +114,7 @@ function merge(R) {
     const mine = { ...meta.rd[g] }; if (l) mine[meta.dev] = (mine[meta.dev] || 0) + l.rounds - sum(mine);   // 지난번에 맞춘 뒤 이 기기에서 끝낸 판
     const rd = maxes(r?.rd, mine), lr = l ? l.rounds : 0, rr = sum(r?.rd || {});
     const useL = l && (!r || (first ? lr > rr || (lr === rr && l.stage > r.stage) : (T[k] || 0) > r.t));
-    const v = useL ? l : r, t = useL ? (first ? now : T[k] || 0) : r.t;
+    const v = useL ? l : r, t = useL ? (first ? Math.max(now, (r?.t || 0) + 1) : T[k] || 0) : r.t;
     if (!sum(rd) && !parts()[k] && !r) continue;   // 열어 보기만 한 놀이
     out.games[g] = { stage: v.stage, streak: v.streak, stuck: v.stuck, at: v.at || 0, t, rd };
     const { t: _t, rd: _rd, ...val } = out.games[g];
@@ -112,7 +122,7 @@ function merge(R) {
   }
   // 설정, 낱자 묶음
   const pick = (k, useFirst) => {
-    const r = R[k], useL = !r || (first ? useFirst(r) : (T[k] || 0) > r.t), t = useL ? (first ? now : T[k] || 0) : r.t;
+    const r = R[k], useL = !r || (first ? useFirst(r) : (T[k] || 0) > r.t), t = useL ? (first ? Math.max(now, (r?.t || 0) + 1) : T[k] || 0) : r.t;
     const probed = k === 'han' && !!(state.han.probed || r?.probed);
     if (!useL) { for (const x of Object.keys(state[k])) delete state[k][x]; Object.assign(state[k], plain(r)); }
     if (probed) state.han.probed = true;
@@ -123,7 +133,7 @@ function merge(R) {
   // 스티커: 서버 순서를 먼저, 이 기기에만 있는 것을 뒤에 두고 날짜순(같은 날은 그 순서 그대로)
   for (const s of state.stickers) if (!s.k) s.k = `${meta.dev}-${++meta.n}`;
   const byK = new Map((R.stickers || []).map(s => [s.k, { ...s }]));
-  for (const s of state.stickers) { const r = byK.get(s.k); if (!r) byK.set(s.k, s); else if (r.x == null && s.x != null) { r.x = s.x; r.y = s.y; } }
+  for (const s of state.stickers) byK.set(s.k, Object.assign(s, byK.get(s.k)));   // 이 기기의 객체를 그대로 쓴다: 마을 화면이 붙이려고 들고 있을 수 있다. 자리가 없는 쪽은 있는 쪽을 받는다
   const all = [...byK.values()].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
   state.stickers.splice(0, state.stickers.length, ...all); out.stickers = all;
   // 영어 스킬
@@ -160,34 +170,30 @@ async function once() {
   for (let n = 0; n < 4; n++) {
     const { at, data: R } = await getState(); if (stopped()) return;
     if (R && R.v > VERSION) throw fail('version');
-    if (meta.wipe) {   // 이 기기에서 모두 지움: 날짜별 기록을 지우고, 아래에서 서버의 진도를 새것으로 바꾼다
-      if (!R || R.epoch < meta.epoch) { await wipeDays(); if (stopped()) return; }
-      else meta.wipe = false;   // 그사이 다른 기기가 더 나중에 지웠다
-    }
     const before = shown();
     if (R && R.epoch > meta.epoch) {
-      if (!meta.fresh) { store.reset(); Object.assign(meta, { t: {}, rd: {}, log: {} }); }   // 다른 기기에서 모두 지움. 처음 연결하는 기기의 기록은 지우지 않는다
+      if (meta.back) Object.assign(meta, { fresh: true, t: {}, rd: {}, log: {} });
+      else if (!meta.fresh) forget();   // 다른 기기에서 모두 지움. 처음 연결하는 기기의 기록은 지우지 않는다
       meta.epoch = R.epoch;
     }
     // 여기부터 commit 직전까지는 기다림이 없어, 그사이 아이가 한 놀이가 끼어들지 않는다
-    const wipe = meta.wipe, base = wipe ? null : R, json = JSON.stringify(merge(base));
-    meta.fresh = false; seen = parts(); store.save(); keep();   // 받아 온 것을 이 기기에서 바꾼 것으로 적지 않게 seen을 먼저 맞춘다
+    const json = JSON.stringify(merge(R));
+    meta.fresh = meta.back = false; seen = parts(); store.save(); keep();   // 받아 온 것을 이 기기에서 바꾼 것으로 적지 않게 seen을 먼저 맞춘다
     if (shown() !== before) listeners.forEach(f => f());
     const days = Object.entries(state.log).map(([d, v]) => [d, JSON.stringify(v)]).filter(([d, j]) => meta.log[d] !== hashStr(j)).slice(-300);
-    if (!wipe && !days.length && R && json === JSON.stringify(R)) return;
+    if (!days.length && R && json === JSON.stringify(R)) return;
     try {
       await commit([
         { update: { name: name('sync/state'), fields: str({ json }) }, currentDocument: at ? { updateTime: at } : { exists: false } },
-        ...days.map(([date, j]) => ({ update: { name: name(`days/${date}_${meta.dev}`), fields: str({ date, dev: meta.dev, json: j }) } })),
+        ...days.map(([date, j]) => ({ update: { name: name(`days/${date}_${meta.dev}`), fields: str({ date, dev: meta.dev, epoch: String(meta.epoch), json: j }) } })),
       ]);
     } catch (e) {
-      if (['FAILED_PRECONDITION', 'ALREADY_EXISTS', 'ABORTED', 'NOT_FOUND'].includes(e.status)) continue;   // 그사이 다른 기기가 고쳤다. 다시 받아 합친다
+      if (RETRY.includes(e.status)) continue;   // 그사이 다른 기기가 고쳤다. 다시 받아 합친다
       throw e;
     }
     if (meta.uid !== uid) return;
     for (const [d, j] of days) meta.log[d] = hashStr(j);
     for (const d of Object.keys(meta.log)) if (!state.log[d]) delete meta.log[d];
-    if (wipe) meta.wipe = false;
     keep(); return;
   }
   throw fail('server');
@@ -198,7 +204,7 @@ export function sync() {
   running = (async () => {
     do {
       again = false;
-      try { await once(); if (linked()) { meta.last = Date.now(); meta.err = ''; } }
+      try { await once(); if (meta.wipe && linked()) { await wipeDays(); meta.wipe = false; } if (linked()) { meta.last = Date.now(); meta.err = ''; } }
       catch (e) { if (e.code !== 'stopped' && linked()) meta.err = e.code || 'server'; }
       keep();
     } while (again && linked() && !meta.err);
@@ -209,13 +215,32 @@ export function sync() {
 let timer = null;
 export function soon() { if (!linked()) return; clearTimeout(timer); timer = setTimeout(sync, 800); }
 
-// 모두 지우기. 연결돼 있으면 서버와 다른 기기의 기록도 지운다(인터넷이 없으면 다음에 이어질 때).
-export function reset() {
-  store.reset();
-  if (linked()) Object.assign(meta, { epoch: Math.max(Date.now(), meta.epoch + 1), wipe: true, fresh: false, t: {}, rd: {}, log: {} });
-  else meta = blank();   // 연결을 끊은 기기만 지움. 다시 연결하면 새 기기처럼 서버 것을 받는다
-  seen = parts(); keep();
-  return sync();
+// 이 기기의 기록과, 서버와 맞춘 흔적을 지운다
+function forget() { store.reset(); Object.assign(meta, { fresh: false, back: false, t: {}, rd: {}, log: {} }); seen = parts(); }
+// 모두 지우기. 연결돼 있으면 서버와 다른 기기의 기록도 지운다. 서버에서 먼저 지워지지 않으면 아무것도 지우지 않고 까닭을 돌려준다
+// (인터넷이 없을 때 눌러 두었다가 며칠 뒤에 다른 기기의 새 기록까지 지우는 일이 없게). 다 지웠으면 ''
+export async function reset() {
+  if (!linked()) { store.reset(); meta = blank(); seen = parts(); keep(); return ''; }   // 다시 연결하면 새 기기처럼 서버 것을 받는다
+  while (running) await running;
+  let err = 'server';
+  running = (async () => {
+    try {
+      const uid = meta.uid;
+      for (let n = 0; n < 4; n++) {
+        const { at, data: R } = await getState(), epoch = Math.max(Date.now(), meta.epoch + 1, (R?.epoch || 0) + 1);
+        if (R && R.v > VERSION) throw fail('version');
+        const json = JSON.stringify({ v: VERSION, epoch, games: {}, stickers: [], eng: { probed: false, skills: {} }, daily: {}, play: { date: '', by: {} } });
+        try { await commit([{ update: { name: name('sync/state'), fields: str({ json }) }, currentDocument: at ? { updateTime: at } : { exists: false } }]); }
+        catch (e) { if (RETRY.includes(e.status)) continue; throw e; }
+        if (meta.uid === uid) { forget(); meta.epoch = epoch; meta.wipe = true; keep(); err = ''; }
+        break;
+      }
+    } catch (e) { err = e.code || 'server'; }
+    running = null;
+  })();
+  await running;
+  if (!err) await sync();   // 남은 날짜별 기록을 지운다
+  return err;
 }
 
 addEventListener('online', soon);
