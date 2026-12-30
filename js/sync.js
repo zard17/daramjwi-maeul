@@ -213,6 +213,10 @@ export function sync() {
   return running;
 }
 let timer = null;
+// 켜 둔 채 가만히 있는 기기에도 다른 기기의 진도가 들어오게 가끔 부른다(main.js). 달라진 것이 없으면 한 번에 문서 하나를 읽기만 한다.
+// 사람이 고쳐야 하는 문제(다시 로그인, 옛 버전)일 때는 되풀이하지 않는다
+export const POLL = 30;   // 초. 온종일 켜 두어도 기기 하나에 하루 2,880번이라 무료 한도(하루 읽기 5만 번) 안이다
+export function poll() { if (linked() && navigator.onLine !== false && ['', 'offline', 'server'].includes(meta.err)) sync(); }
 export function soon() { if (!linked()) return; clearTimeout(timer); timer = setTimeout(sync, 800); }
 
 // 이 기기의 기록과, 서버와 맞춘 흔적을 지운다
