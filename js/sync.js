@@ -60,12 +60,12 @@ async function call(url, opt = {}) {
 }
 export async function login(email, password) {
   const r = await call(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password, returnSecureToken: true }) });
-  const before = meta, use = m => { meta = m; seen = parts(); keep(); };
-  use(meta.uid === r.localId ? { ...meta, back: meta.back || !meta.refresh } : { ...blank(), uid: r.localId });   // 다른 계정이면 처음 연결하는 것과 같다
-  meta.refresh = r.refreshToken; meta.err = ''; keep();
+  const before = meta, same = meta.uid === r.localId, use = m => { meta = m; seen = parts(); };
+  use(same ? { ...meta, back: meta.back || !meta.refresh } : { ...blank(), uid: r.localId });   // 다른 계정이면 처음 연결하는 것과 같다
+  meta.refresh = r.refreshToken; meta.err = ''; if (same) keep();   // 다른 계정은 한 번 맞춘 뒤에 저장한다: 도중에 앱이 꺼져도 전에 쓰던 연결이 남게
   id = { token: r.idToken, until: Date.now() + (r.expiresIn - 120) * 1000 };
   const s = await sync();
-  if (meta.uid === r.localId && meta.fresh && s.err) { id = { token: '', until: 0 }; use(before); throw fail(s.err); }   // 한 번도 맞추지 못한 계정: 전에 쓰던 연결로 되돌린다
+  if (meta.uid === r.localId && meta.fresh && s.err) { id = { token: '', until: 0 }; use(before); keep(); throw fail(s.err); }   // 한 번도 맞추지 못한 계정: 전에 쓰던 연결로 되돌린다
   return s;
 }
 // 연결 끊기: 더 올리지 않는다. 이 기기의 기록은 그대로 남고, 같은 계정으로 다시 로그인하면 이어진다
@@ -74,7 +74,7 @@ async function token() {
   if (Date.now() < id.until) return id.token;
   const refresh = meta.refresh; let r;
   try { r = await call(`https://securetoken.googleapis.com/v1/token?key=${API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(refresh)}` }); }
-  catch (e) { throw e.http === 400 ? fail('login') : e; }   // 비밀번호가 바뀌었거나 계정이 없어짐
+  catch (e) { throw meta.refresh !== refresh ? fail('stopped') : e.http === 400 ? fail('login') : e; }   // 비밀번호가 바뀌었거나 계정이 없어짐
   if (meta.refresh !== refresh) throw fail('stopped');
   id = { token: r.id_token, until: Date.now() + (r.expires_in - 120) * 1000 };
   if (r.refresh_token !== refresh) { meta.refresh = r.refresh_token; keep(); }
@@ -174,7 +174,7 @@ async function once() {
     if (R && R.epoch > meta.epoch) {
       if (meta.back) Object.assign(meta, { fresh: true, t: {}, rd: {}, log: {} });
       else if (!meta.fresh) forget();   // 다른 기기에서 모두 지움. 처음 연결하는 기기의 기록은 지우지 않는다
-      meta.epoch = R.epoch;
+      meta.epoch = R.epoch; meta.wipe = true;   // 지운 기기가 날짜별 기록까지 못 지우고 꺼졌을 수 있다. 어느 기기가 해도 된다
     }
     // 여기부터 commit 직전까지는 기다림이 없어, 그사이 아이가 한 놀이가 끼어들지 않는다
     const json = JSON.stringify(merge(R));
