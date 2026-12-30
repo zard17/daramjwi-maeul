@@ -47,6 +47,7 @@ const monday = d => addDays(d, -((d.getDay() + 6) % 7));
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const md = d => `${d.getMonth() + 1}월 ${d.getDate()}일`;
 const mins = s => s && s < 60 ? '1분 미만' : `${Math.round(s / 60)}분`;
+const time = w => !w.sec && w.r ? '기록 없음' : mins(w.sec);   // 놀이 시간을 남기기 전의 주는 스티커로 판 수만 안다
 const sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
 
 // ── 한 주 모으기
@@ -92,11 +93,13 @@ function out(msg) { remember(null); id = { token: '', until: 0 }; login(msg); }
 let data = null, back = 0, day = -1, at = 0;   // back 몇 주 전, day 누른 요일, at 받아 온 시각
 async function open() {
   const btn = app.querySelector('[data-el=again]'); if (btn) btn.disabled = true; else app.innerHTML = '<p>불러오고 있어요…</p>';
-  try { data = await read(); at = new Date(); draw(); }
+  const who = me;
+  try { const got = await read(); if (me?.uid !== who.uid) return; data = got; at = new Date(); draw(); }   // 받는 동안 로그아웃했으면 그리지 않는다
   catch (e) {
+    if (me?.uid !== who.uid) return;
     if (e.code === 'login') { out(WHY.login); return; }
     const why = e.code === 'denied' ? '이 계정은 진도를 볼 수 없어요. 앱에서 쓰는 보호자 계정인지 확인해 주세요.' : e.code === 'offline' ? WHY.offline : e.code === 'version' ? '새로 고침해 주세요. 진도가 더 새로운 앱에서 저장됐어요.' : '진도를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.';
-    if (e.code !== 'denied' && data) { btn.disabled = false; app.querySelector('[data-el=at]').textContent = why; return; }
+    if (e.code !== 'denied' && data && btn) { btn.disabled = false; app.querySelector('[data-el=at]').textContent = why; return; }
     app.innerHTML = `<header><h1>다람쥐 마을 진도</h1></header><section><p role="alert">${why}</p><p style="margin-top:12px;display:flex;gap:8px"><button class="main" data-el="retry">다시 불러오기</button><button data-el="out">로그아웃</button></p></section>`;
     app.querySelector('[data-el=retry]').addEventListener('click', () => { app.innerHTML = ''; open(); });
     app.querySelector('[data-el=out]').addEventListener('click', () => { data = null; out(''); });
@@ -129,18 +132,18 @@ function stages(w, now) {
       return { g, s, was, r: Math.max(w.games[g.id]?.r || 0, data.state.stickers.filter(x => x.game === g.id && x.date >= w.first && x.date <= w.last).length) };
     }), seen = rows.filter(x => x.s), rest = rows.filter(x => !x.s);
     return `<h3>${v.name}${v.id === 'han' && now && data.state.han ? ` <span class="sub">낱자 묶음 ${data.state.han.bundle || 1}</span>` : ''}</h3>
-${seen.length ? `<table class="games"><thead><tr><th>놀이</th><th>단계</th><th class="n">이 주에 끝낸 판</th></tr></thead><tbody>${seen.map(({ g, s, was, r }) => `<tr><td>${g.name}</td><td>${dots(s)}${was && was !== s ? ` <span class="sub nb">${was}단계에서 ${s > was ? '올라감 ▲' : '내려감 ▼'}</span>` : ''}</td><td class="n">${r ? r + '판' : '–'}</td></tr>`).join('')}</tbody></table>` : ''}
+${seen.length ? `<table class="games"><thead><tr><th>놀이</th><th>단계</th><th class="n">이 주에 끝낸 판</th></tr></thead><tbody>${seen.map(({ g, s, was, r }) => `<tr><td>${g.name}</td><td>${dots(s)}${was && was !== s && w.games[g.id]?.n ? ` <span class="sub nb">${was}단계에서 ${s > was ? '올라감 ▲' : '내려감 ▼'}</span>` : ''}</td><td class="n">${r ? r + '판' : '–'}</td></tr>`).join('')}</tbody></table>` : ''}
 ${now && rest.length ? (seen.length ? `<details><summary>아직 안 해 본 놀이 ${rest.length}개</summary><p class="sub">${rest.map(x => x.g.name).join(', ')}</p></details>` : '<p class="sub">아직 해 보지 않았어요.</p>') : seen.length ? '' : '<p class="sub">남은 기록이 없어요.</p>'}`;
   }).join('');
 }
 
 function draw() {
   const start = addDays(monday(new Date()), -7 * back), w = weekOf(data, start), p = weekOf(data, addDays(start, -7)), now = back === 0;
-  const tile = (name, v, was) => `<div><span class="sub">${name}</span><b>${v}</b><span class="sub">${back < WEEKS - 1 ? (now ? '지난주 ' : '앞 주 ') + was : ''}</span></div>`;
+  const tile = (name, v, was) => `<div><span class="sub">${name}</span><b${/^\d/.test(v) ? "" : ' class="none"'}>${v}</b><span class="sub">${back < WEEKS - 1 ? (now ? '지난주 ' : '앞 주 ') + was : ''}</span></div>`;
   const y = scrollY;
   app.innerHTML = `<header><h1>다람쥐 마을 진도</h1><div style="display:flex;gap:8px"><button data-el="again">새로 고침</button><button data-el="out">로그아웃</button></div></header>
 ${data.state ? `<div class="week"><button data-go="1" ${back >= WEEKS - 1 ? 'disabled' : ''} aria-label="앞 주 보기">‹ 앞 주</button><b>${now ? '이번 주<br>' : ''}<span class="nb">${md(w.days[0].d)}~${md(w.days[6].d)}</span></b><button data-go="-1" ${now ? 'disabled' : ''} aria-label="다음 주 보기">다음 주 ›</button></div>
-<section><div class="tiles">${tile('논 날', w.played + '일', p.played + '일')}${tile('놀이 시간', mins(w.sec), mins(p.sec))}${tile('끝낸 판', w.r + '판', p.r + '판')}</div></section>
+<section><div class="tiles">${tile('논 날', w.played + '일', p.played + '일')}${tile('놀이 시간', time(w), time(p))}${tile('끝낸 판', w.r + '판', p.r + '판')}</div></section>
 <section><h2>날마다 논 시간</h2>${chart(w)}</section>
 <section><h2>도움이 필요한 곳</h2>${hard(w)}</section>
 <section><h2>놀이별 단계</h2><p class="sub">${now ? '지금 단계예요.' : '이 주에 마지막으로 푼 단계예요.'} 단계는 1에서 5까지 저절로 오르내려요.</p>${stages(w, now)}</section>
@@ -164,4 +167,6 @@ ${now ? `<section class="scroll">${report(data.state.eng?.skills || {}) || '<h2>
   });
 }
 
+// 다른 일을 하다 돌아오면 저절로 새로 받는다
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me && data && Date.now() - at > 60000) open(); });
 me?.refresh ? open() : login();
