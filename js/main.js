@@ -37,6 +37,6 @@ function resize() {
 addEventListener('resize', resize); resize();
 if (!W) { W = 1024; document.documentElement.style.setProperty('--W', '1024px'); }
 // 놀이 화면에 있는 동안만 놀이 시간을 센다
-setInterval(() => { if (current === 'game' && !document.hidden) store.addPlay(1); }, 1000);
+setInterval(() => { if (current === 'game' && !document.hidden) store.addPlay(1, lastP.id); }, 1000);
 window.__nf = { nav, store, get W() { return W; } };   // 점검용
 nav('town');
