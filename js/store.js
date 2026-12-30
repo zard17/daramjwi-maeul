@@ -47,8 +47,8 @@ export function recordSkill(skill, { item, mode = 'read', wrongs = 0, helped = f
   state.eng.skills[skill] = list.slice(-SKILL_KEEP); save();
 }
 // unseen 아직 | learning 배우는 중 | practicing 익히는 중 | secure 익힘(다섯 문항 이상, 80% 이상을 스스로, 두 판 이상에 걸쳐)
-export function skillState(skill) {
-  const list = state.eng.skills[skill] || []; if (!list.length) return 'unseen';
+export function skillState(skill, skills = state.eng.skills) {
+  const list = skills[skill] || []; if (!list.length) return 'unseen';
   const good = list.filter(x => x.ok), rate = good.length / list.length;
   if (list.length >= 5 && rate >= .8 && new Set(good.map(x => x.r)).size >= 2) return 'secure';
   return list.length >= 3 && rate >= .5 ? 'practicing' : 'learning';

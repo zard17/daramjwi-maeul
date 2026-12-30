@@ -1,5 +1,5 @@
 // 기기 간 진도 잇기. 보호자가 로그인했을 때만 Firebase(Firestore)와 맞춘다. 로그인하지 않았거나 인터넷이 없으면 아무 일도 하지 않고, 놀이를 기다리게 하지 않는다(PRD 원칙 7).
-// 라이브러리 없이 REST API를 fetch로 부른다. 아이 화면에는 아무것도 알리지 않는다.
+// 서버를 부르는 것은 firebase.js가 맡는다. 아이 화면에는 아무것도 알리지 않는다.
 //
 // 서버 문서 (users/{보호자 uid}/ 아래. 누가 읽고 쓰는지는 firebase/firestore.rules)
 //   sync/state            두 기기가 함께 쓰는 진도. json 칸 하나에 아래 merge()가 만드는 모양을 글자로 넣는다
@@ -13,9 +13,8 @@
 //     (연결을 끊었다가 다시 로그인한 기기는 버리지 않고 처음 연결하는 기기처럼 합친다: 끊은 동안 논 것이 사라지지 않게)
 import * as store from './store.js';
 import { hashStr } from './rng.js';
+import { DB, FS, fail, call, signIn, renew, until } from './firebase.js';
 
-const API_KEY = 'AIzaSyDionQdrzxxgdpZFvTiC_RM3MbIT1BaoaM', PROJECT = 'daramjwi-maeul-e8d53';   // 비밀이 아니다. 지키는 것은 보안 규칙이다
-const DB = `projects/${PROJECT}/databases/(default)/documents`, FS = 'https://firestore.googleapis.com/v1/' + DB;
 const VERSION = 1;   // state 모양이 달라지면 올린다. 모르는 버전을 만난 옛 앱은 건드리지 않고 멈춘다
 const { state } = store;
 
@@ -48,22 +47,12 @@ store.onSave(() => {
 
 // ── 로그인
 let id = { token: '', until: 0 };
-const fail = code => Object.assign(new Error(code), { code });
-async function call(url, opt = {}) {
-  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);   // 응답이 끝내 안 오면 인터넷이 없는 것으로 본다
-  let res, body;
-  try { res = await fetch(url, { ...opt, signal: stop.signal }); body = await res.json().catch(e => { if (res.ok) throw e; return {}; }); }
-  catch (e) { throw fail('offline'); } finally { clearTimeout(timer); }
-  if (res.ok) return body;
-  const err = Array.isArray(body) ? body[0]?.error : body.error;
-  throw Object.assign(fail(res.status === 403 ? 'denied' : 'server'), { http: res.status, status: err?.status, reason: String(err?.message || '') });
-}
 export async function login(email, password) {
-  const r = await call(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password, returnSecureToken: true }) });
+  const r = await signIn(email, password);
   const before = meta, same = meta.uid === r.localId, use = m => { meta = m; seen = parts(); };
   use(same ? { ...meta, back: meta.back || !meta.refresh } : { ...blank(), uid: r.localId });   // 다른 계정이면 처음 연결하는 것과 같다
   meta.refresh = r.refreshToken; meta.err = ''; if (same) keep();   // 다른 계정은 한 번 맞춘 뒤에 저장한다: 도중에 앱이 꺼져도 전에 쓰던 연결이 남게
-  id = { token: r.idToken, until: Date.now() + (r.expiresIn - 120) * 1000 };
+  id = { token: r.idToken, until: until(r.expiresIn) };
   const s = await sync();
   if (meta.uid === r.localId && meta.fresh && s.err) { id = { token: '', until: 0 }; use(before); keep(); throw fail(s.err); }   // 한 번도 맞추지 못한 계정: 전에 쓰던 연결로 되돌린다
   return s;
@@ -73,10 +62,10 @@ export function logout() { meta.refresh = ''; meta.err = ''; id = { token: '', u
 async function token() {
   if (Date.now() < id.until) return id.token;
   const refresh = meta.refresh; let r;
-  try { r = await call(`https://securetoken.googleapis.com/v1/token?key=${API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(refresh)}` }); }
+  try { r = await renew(refresh); }
   catch (e) { throw meta.refresh !== refresh ? fail('stopped') : e.http === 400 ? fail('login') : e; }   // 비밀번호가 바뀌었거나 계정이 없어짐
   if (meta.refresh !== refresh) throw fail('stopped');
-  id = { token: r.id_token, until: Date.now() + (r.expires_in - 120) * 1000 };
+  id = { token: r.id_token, until: until(r.expires_in) };
   if (r.refresh_token !== refresh) { meta.refresh = r.refresh_token; keep(); }
   return id.token;
 }
