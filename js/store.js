@@ -13,22 +13,23 @@ export const today = () => { const d = new Date(); return `${d.getFullYear()}-${
 
 export function game(id) { return state.games[id] || (state.games[id] = { stage: 1, streak: 0, stuck: 0, rounds: 0 }); }
 // 놀이 기록: log[날짜][놀이] = 그날 그 놀이의 합계. 보호자가 진도의 흐름과 어려워하는 곳을 보는 데 쓴다(아이에게는 보이지 않는다).
-// n 푼 문제, ok 도움 없이 한 번에 맞힘, h 도움 받음, w 틀린 횟수, r 끝낸 판, sec 놀이 화면에 있던 초, s 마지막 단계(자유 놀이는 0)
+// n 푼 문제, ok 도움 없이 한 번에 맞힘, h 도움 받음, w 틀린 횟수, r 끝낸 판, sec 놀이 화면에 있던 초, s 마지막으로 푼 단계(푼 문제가 없으면 0)
+// by[단계] = [푼 문제, 스스로 맞힘]: 하루에 단계가 오르내려도 어느 단계에서 막혔는지 알 수 있게
 export const LOG_DAYS = 400;
 function logOf(id) {
   const d = today();
   if (!state.log[d]) { state.log[d] = {}; for (const old of Object.keys(state.log).sort().slice(0, -LOG_DAYS)) delete state.log[old]; }
-  return state.log[d][id] || (state.log[d][id] = { n: 0, ok: 0, h: 0, w: 0, r: 0, sec: 0, s: 0 });
+  return state.log[d][id] || (state.log[d][id] = { n: 0, ok: 0, h: 0, w: 0, r: 0, sec: 0, s: 0, by: {} });
 }
 // 자동 난이도: 한 문제를 끝낼 때마다 부른다. wrongs = 그 문제에서 틀린 횟수.
 // 틀림 없이 3번 이어 성공 → 한 단계 위. 2번 이상 틀린 문제가 2개 쌓이면 → 한 단계 아래.
 // helped = 담이 힌트(모든 놀이)나 영어 읽기 놀이의 듣기 버튼으로 도움을 받음: 틀리지 않았어도 이어 성공에 넣지 않고, 이어 온 횟수를 끊지도 않는다.
 export function recordProblem(id, wrongs, helped = false) {
-  const g = game(id); let changed = null;
+  const g = game(id), at = g.stage; let changed = null;
   if (wrongs === 0 && helped) { /* 그대로 */ }
   else if (wrongs === 0) { g.streak++; if (g.streak >= 3 && g.stage < 5) { g.stage++; g.streak = 0; g.stuck = 0; changed = 'up'; } }
   else { g.streak = 0; if (wrongs >= 2) { g.stuck++; if (g.stuck >= 2) { g.stuck = 0; if (g.stage > 1) { g.stage--; changed = 'down'; } } } }
-  const l = logOf(id); l.n++; l.w += wrongs; if (helped) l.h++; else if (wrongs === 0) l.ok++; l.s = g.stage;
+  const l = logOf(id), b = l.by[at] || (l.by[at] = [0, 0]); l.n++; b[0]++; l.w += wrongs; if (helped) l.h++; else if (wrongs === 0) { l.ok++; b[1]++; } l.s = at;
   save(); return changed;
 }
 // 보호자가 단계를 직접 고름. 이어 온 기록을 비워, 고른 단계에서 자동 난이도가 새로 시작한다.
