@@ -6,7 +6,7 @@
 - **글자뜰** (한글): 낱말 익히기, 낱말 쪼개기, 글자 만들기, 글자표 — 놀이 8개
 - **영어섬** (영어): 낱말 읽기, 문장 읽기 — 놀이 2개
 
-빌드 없는 정적 웹앱이다(바닐라 JS ES module + inline SVG, 외부 라이브러리 없음). 기록은 기기 안(localStorage)에만 저장된다.
+빌드 없는 정적 웹앱이다(바닐라 JS ES module + inline SVG, 외부 라이브러리 없음). 기록은 기기 안(localStorage)에 저장되고, 보호자가 보호자 화면에서 로그인하면 Firebase로 기기 사이를 잇는다(`js/sync.js`, 보안 규칙은 `firebase/firestore.rules`).
 
 ## 실행
 

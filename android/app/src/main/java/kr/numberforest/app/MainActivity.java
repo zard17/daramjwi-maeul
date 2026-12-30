@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.MissingResourceException;
 import java.util.Set;
 
-/** 숫자숲 마을: 앱 안에 든 웹앱을 전체 화면 WebView로 보여 준다. 인터넷을 쓰지 않는다. */
+/** 숫자숲 마을: 앱 안에 든 웹앱을 전체 화면 WebView로 보여 준다. 인터넷은 보호자가 로그인했을 때 진도를 맞추는 데만 쓴다(js/sync.js). */
 public class MainActivity extends Activity {
     private static final String START = "https://appassets.androidplatform.net/assets/www/index.html?v=" + BuildConfig.VERSION_CODE;
     private WebView web;
