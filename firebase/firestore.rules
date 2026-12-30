@@ -1,0 +1,20 @@
+// Firestore 보안 규칙. 콘솔(Firestore Database → 규칙)에 붙여 넣는다.
+// 붙여 넣기 전에 두 UID를 Authentication → 사용자 화면의 값으로 바꾼다. 저장소에는 자리 이름만 둔다.
+// 가입은 누구나 시도할 수 있으므로, 여기 적은 두 계정 말고는 모두 막는다.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function guardian() { return request.auth != null && request.auth.uid == 'GUARDIAN_UID'; }
+    function helper() { return request.auth != null && request.auth.uid == 'HELPER_UID'; }
+
+    // 진도와 놀이 기록: 보호자는 읽고 쓰기, 추천용 계정은 읽기만
+    match /users/GUARDIAN_UID/{document=**} {
+      allow read, write: if guardian();
+      allow read: if helper();
+    }
+    // 추천: 추천용 계정이 쓸 수 있는 유일한 곳
+    match /users/GUARDIAN_UID/recommend/{id} {
+      allow write: if helper();
+    }
+  }
+}

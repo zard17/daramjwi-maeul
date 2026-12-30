@@ -7,7 +7,9 @@ const defaults = () => ({ games: {}, stickers: [], time: { date: '', sec: 0 }, s
 function load() { try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 export const state = defaults();
 { const l = load(); if (l && typeof l === 'object') for (const k of Object.keys(state)) if (l[k] != null) state[k] = (Array.isArray(state[k]) || typeof state[k] !== 'object') ? l[k] : { ...state[k], ...l[k] }; }
-export function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 메모리만 */ } }
+const savers = [];
+export const onSave = f => savers.push(f);   // 저장할 때마다 부른다(sync.js)
+export function save() { savers.forEach(f => f()); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 메모리만 */ } }
 export function reset() { Object.assign(state, defaults()); save(); }
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
@@ -37,11 +39,11 @@ export function setStage(id, stage) { const g = game(id); if (g.stage === stage)
 // 풀던 판의 자리: at = 그 판에서 이미 끝낸 문제 수. 한 판을 끝내면 0으로 돌아간다.
 export function keepPlace(id, at) { game(id).at = at; save(); }
 export function finishRound(id, zone) { const g = game(id); g.rounds++; g.at = 0; logOf(id).r++; state.stickers.push({ game: id, zone, date: today() }); for (const d of Object.values(DAILY).map(k => state[k])) if (d.date === today() && d.ids.includes(id) && !d.done.includes(id)) d.done.push(id); save(); }
-// 영어 스킬 기록: 스킬마다 서로 다른 문항 최근 8개만. i 문항, m 'read' 읽기 | 'listen' 듣기, ok 도움 없이 한 번에 맞힘, h 도움 받음, r 몇 번째 판인지, d 날짜
+// 영어 스킬 기록: 스킬마다 서로 다른 문항 최근 8개만. i 문항, m 'read' 읽기 | 'listen' 듣기, ok 도움 없이 한 번에 맞힘, h 도움 받음, r 몇 번째 판인지, d 날짜, t 시각
 export const SKILL_KEEP = 8;
 export function recordSkill(skill, { item, mode = 'read', wrongs = 0, helped = false, round = '' }) {
   const list = (state.eng.skills[skill] || []).filter(x => x.i !== item);
-  list.push({ i: item, m: mode, ok: wrongs === 0 && !helped, h: helped, r: round, d: today() });
+  list.push({ i: item, m: mode, ok: wrongs === 0 && !helped, h: helped, r: round, d: today(), t: Date.now() });
   state.eng.skills[skill] = list.slice(-SKILL_KEEP); save();
 }
 // unseen 아직 | learning 배우는 중 | practicing 익히는 중 | secure 익힘(다섯 문항 이상, 80% 이상을 스스로, 두 판 이상에 걸쳐)
@@ -53,7 +55,10 @@ export function skillState(skill) {
 }
 export const LEVELS = ['씨앗', '새싹', '나무', '숲'];
 export function level(ids) { const st = ids.map(id => game(id).stage); const avg = st.length ? st.reduce((a, b) => a + b, 0) / st.length : 1; return LEVELS[avg < 2 ? 0 : avg < 3 ? 1 : avg < 4 ? 2 : 3]; }
-export function playedSec() { if (state.time.date !== today()) state.time = { date: today(), sec: 0 }; return state.time.sec; }
+// 오늘 논 시간. sec = 이 기기, other = 연결된 다른 기기(sync.js가 넣는다). 하루 제한은 둘을 더해 본다
+export function ownSec() { if (state.time.date !== today()) state.time = { date: today(), sec: 0 }; return state.time.sec; }
+export function setOtherSec(sec) { ownSec(); state.time.other = sec; }
+export const playedSec = () => ownSec() + (state.time.other || 0);
 // id = 지금 하는 놀이
 export function addPlay(sec, id) { playedSec(); state.time.sec += sec; if (id) logOf(id).sec += sec; if (state.time.sec % 10 === 0) save(); }
 export const overLimit = () => playedSec() >= state.settings.limit * 60;
