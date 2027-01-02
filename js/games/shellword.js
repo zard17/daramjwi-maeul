@@ -10,12 +10,12 @@ import * as art from '../art.js';
 import { h, josa } from '../ui.js';
 import { hasEnglish } from '../speech.js';
 import { earButton, listenAndPut, paint, svg, SHELL, LETTER, BEACH } from '../english/read.js';
+import { BASKET } from '../read.js';
 import { pickWord, pickOptions, parts, ko, skillOf, pic } from '../english/words.js';
 const { C } = art;
 
 // 바닷가 가게: 물건을 올려놓는 나무 선반
 const SCENE = BEACH + `<rect x="-338" y="520" width="1700" height="26" fill="${C.WOOD}" stroke="${C.INK}" stroke-width="4"/>` + art.cloud(120, 160, .7);
-const BASKET = `<path d="M30 60 Q30 6 100 6 Q170 6 170 60" stroke-width="12"/><path d="M30 60 Q30 6 100 6 Q170 6 170 60" stroke="${C.WOOD}" stroke-width="6"/><path d="M12 60 H188 L170 128 Q168 136 158 136 H42 Q32 136 30 128Z" fill="#E2B27C"/><path d="M18 82 H182 M24 106 H176 M56 62 L64 134 M100 62 V134 M144 62 L136 134" stroke="${C.WOOD}" stroke-width="4"/><rect x="6" y="52" width="188" height="18" rx="9" fill="${C.WOOD}"/>`;
 
 export default {
   id: 'shellword', zone: 'shell', name: '조개 단어 찾기',
