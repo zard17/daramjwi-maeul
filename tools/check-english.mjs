@@ -1,6 +1,6 @@
 // 영어섬 낱말 검사. 낱말이나 그림을 고친 뒤 돌린다: node --experimental-default-type=module tools/check-english.mjs
 import { WORDS, inner, parts, targets, optionSets, pickWord, pickOptions, alike, skillOf } from '../js/english/words.js';
-import { makeSentence, text, tokens, koOf, OBJS, PLACES } from '../js/english/sentences.js';
+import { makeSentence, makeGap, text, tokens, koOf, OBJS, PLACES } from '../js/english/sentences.js';
 import { scene, canTint } from '../js/english/scenes.js';
 import { makeRng } from '../js/rng.js';
 const bad = [], need = (ok, msg) => { if (!ok) bad.push(msg); };
@@ -54,6 +54,20 @@ for (let stage = 1; stage <= 5; stage++) {
   }
   need(Object.keys(seen).length >= 6, `${stage}단계: 문장 ${Object.keys(seen).length}개`); need(Math.max(...slots) / N < .4, `${stage}단계 문장: 정답 자리 쏠림`); need(mid / N < .4, `${stage}단계 문장: 그림만 보고 맞힘 ${mid / N}`);
   console.log(`${stage}단계 문장 ${Object.keys(seen).length}개, 예: ${Object.keys(seen)[0]} | 자리 ${slots} | 요령으로 맞힐 확률 ${stage > 1 ? (mid / N * 100).toFixed(0) + '%' : '-'}`);
+}
+// 빈칸 채우기 (낱말 다리)
+for (const ears of [true, false]) for (let stage = 1; stage <= 5; stage++) {
+  const rng = makeRng(stage * 53 + ears), seen = {}, slots = [0, 0, 0], N = 2000;
+  for (let i = 0; i < N; i++) {
+    const p = makeGap(stage, rng, ears), all = tokens(p.s), want = all[p.gap]?.[0], t = `${p.gap}:${text(p.s)}`; seen[t] = (seen[t] || 0) + 1; slots[p.at]++;
+    need(p.options.length === 3 && new Set(p.options).size === 3 && p.options[p.at] === want, `${stage}단계 빈칸 ${t} ${p.options}: 보기`);
+    need(p.heard === (ears && stage > 3), `${stage}단계 빈칸: 듣기 여부`);
+    need(!p.heard || p.options.every(x => x === want || !all.some(a => a[0].toLowerCase() === x)), `${t} ${p.options}: 오답이 들은 문장에 있음`);
+    need(!(p.options.includes('red') && p.options.includes('green')), `${t}: 빨강과 초록`);
+    need(!p.options.some(x => x !== want && alike(x, want)), `${t} ${p.options}: 정답과 헷갈리는 낱말`);
+  }
+  need(Object.keys(seen).length >= 6, `${stage}단계 빈칸: ${Object.keys(seen).length}개`); need(Math.max(...slots) / N < .4, `${stage}단계 빈칸: 정답 자리 쏠림`);
+  console.log(`${stage}단계 빈칸(${ears ? '소리 있음' : '소리 없음'}) ${Object.keys(seen).length}개, 예: ${Object.keys(seen)[0]} | 자리 ${slots}`);
 }
 console.log(`낱말 ${WORDS.length}개.`, bad.length ? `문제 ${bad.length}개:\n${[...new Set(bad)].join('\n')}` : '문제 없음');
 process.exit(bad.length ? 1 : 0);

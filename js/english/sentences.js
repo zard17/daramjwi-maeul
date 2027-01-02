@@ -1,6 +1,6 @@
 // 영어섬 문장: 틀, 낱말, 문장마다의 장면 보기. 장면 그림은 scenes.js, 낱말 목록은 words.js. 문장은 모두 이 앱을 위해 새로 쓴 것이다.
 // 단계: 1) 물건 I see a cat.  2) 색 I see a red hat.  3) 동작 The dog can run.  4) 자리 The hat is in the box.  5) 색과 자리 The red hat is on the bed.
-import { pickWord, pickOptions, alike, ko } from './words.js';
+import { pickWord, pickOptions, targets, alike, ko } from './words.js';
 
 // 장면 하나 = { obj 물건, color 색, act 동작, prep 자리말, place 장소 } 가운데 그 문장에 있는 것만
 export const COLORS = { red: '빨간', blue: '파란', green: '초록', yellow: '노란' };
@@ -53,4 +53,34 @@ export function makeSentence(stage, rng) {
     const wrong = [{ ...s, ...a }, { ...s, ...b }, { ...s, ...a, ...b }];
     if (wrong.every(valid)) return done(s, rng.shuffle(wrong).slice(0, 2));
   }
+}
+
+// ── 문장의 빈칸 채우기 (낱말 다리) ──
+// 자주 나오는 낱말. 그림으로는 알 수 없어서 문장을 듣고 찾는다. far 생김새가 다른 오답, near 첫 글자나 모양이 닮은 오답. 들은 문장에 있는 낱말은 오답에서 빼므로(makeGap), 빼고도 둘은 남게 적는다.
+const SIGHT = {
+  see: { far: ['is', 'my', 'the'], near: ['she', 'say'] }, can: { far: ['see', 'is', 'my'], near: ['ran', 'came'] },
+  is: { far: ['can', 'see', 'my'], near: ['in', 'it', 'his'] }, the: { far: ['can', 'my', 'see'], near: ['they', 'then', 'he'] },
+};
+// 그 낱말이 든 문장의 단계. the는 문장 가운데의 것만 비운다(첫 낱말은 The라서 글자가 달라진다)
+const FRAME = { see: [1, 2], can: [3], is: [4], the: [4] };
+// 그림을 보고 채울 때 비우는 것
+const GAPS = { 2: ['color'], 3: ['act'], 4: ['prep', 'place'], 5: ['color', 'obj', 'prep', 'place'] };
+// 문제 하나: { s 장면, gap 비운 조각 번호, options 낱말 셋, at 정답 자리, heard 듣고 푸는 문제인지, skill, item }
+// 단계: 1) 물건 I see a _.  2) 색 I see a _ hat.  3) 동작과 자리 The dog can _. / The hat is _ the box.  4) 듣고 자주 나오는 낱말  5) 듣고, 닮은 낱말 가운데서
+// ears: 영어 소리를 들을 수 있는지. 들을 수 없으면 4·5단계도 그림을 보고 채운다(자리 문장, 색과 자리 문장).
+// 그림이 뜻을 알려 주는 쉬운 읽기라서 gap.picture에 따로 적는다. 낱말 읽기(word.*)와 문장 읽기(sentence.*)의 기록을 덮지 않는다.
+export function makeGap(stage, rng, ears) {
+  const pack = (s, gap, wrong, more) => { const at = rng.int(0, 2), options = rng.shuffle(wrong).slice(0, 2); options.splice(at, 0, tokens(s)[gap][0]); return { s, gap, options, at, ...more }; };
+  if (stage > 3 && ears) {
+    const w = rng.pick(Object.keys(SIGHT)), { s } = makeSentence(rng.pick(FRAME[w]), rng), said = tokens(s).map(t => t[0].toLowerCase());
+    return pack(s, tokens(s).findLastIndex(t => t[0] === w), SIGHT[w][stage === 4 ? 'far' : 'near'].filter(x => !said.includes(x)), { heard: true, skill: 'listen.sight', item: `${w}: ${text(s)}` });
+  }
+  if (stage === 1) {
+    const w = pickWord(1, rng), all = targets(1).filter(x => x[0] !== w[0] && x.slice(1) !== w.slice(1) && !alike(x, w));
+    return pack({ obj: w }, 3, all, { heard: false, skill: 'gap.picture', item: text({ obj: w }) });
+  }
+  const form = stage === 3 ? rng.pick([3, 4]) : stage, { s } = makeSentence(form, rng), dim = rng.pick(stage === 3 && form === 4 ? ['prep'] : GAPS[form]);
+  let wrong = others(form, dim, s[dim]);
+  if (dim === 'color') wrong = rng.shuffle(wrong).filter((c, i, a) => !(RG.includes(c) && a.slice(0, i).some(x => RG.includes(x))));   // 빨강과 초록은 한 문제에 함께 내지 않는다
+  return pack(s, tokens(s).findIndex(t => t[1] === dim), wrong, { heard: false, skill: 'gap.picture', item: `${s[dim]}: ${text(s)}` });
 }
