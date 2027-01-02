@@ -88,6 +88,15 @@ const win = x => `<g transform="translate(${x} 150)" stroke="${C.INK}" stroke-wi
 export const room = (wall = '#FBE9C8', floor = '#E7BE8C', y = 548, sw = 4, extra = '') => band(wall) + extra + win(-274) + win(1158) + band(floor, y) + hline(y, C.INK, sw);
 // 기본 놀이 배경 (하늘 + 풀밭). 놀이가 자기 배경을 그리지 않을 때 쓴다.
 export const meadow = (sky = '#CFEAF5') => wide(band(sky) + cloud(-250, 170, .9) + cloud(1130, 130) + hill('M0 560 Q300 510 600 550 T1024 530', '#8CC66B') + trees([[-70, 505, 1.1], [-215, 520, 1.5], [1090, 480, 1.2], [1240, 490, 1.5]]));
+// 말풍선에 넣는 표시 그림 (api.say의 pic). 보호자가 한 번 가르쳐 주는 짧은 표시라서 모양과 자리를 늘 똑같이 둔다.
+export const signPic = inner => `<svg aria-hidden="true" width="326" height="104" viewBox="0 0 326 104" fill="none" stroke="${C.INK}" stroke-width="4" stroke-linejoin="round" style="display:block;overflow:visible;margin:auto">${inner}</svg>`;
+export const signText = (t, x, y, fs, o = 1) => `<text x="${x}" y="${y}" font-size="${fs}" font-weight="bold" text-anchor="middle" fill="${C.INK}" stroke="none" opacity="${o}">${t}</text>`;
+export const signBlank = x => `<rect x="${x}" y="16" width="72" height="72" rx="16" fill="${C.HONEY}" stroke-dasharray="8 7"/>${signText('?', x + 36, 70, 50)}`;
+// 가장 큰 것(MAX)과 가장 작은 것(min) 가운데 무엇을 묻는지: 큰 카드는 늘 왼쪽, 작은 카드는 늘 오른쪽. 묻는 쪽만 노란색, 굵은 테두리, 별
+export function maxMin(max) {
+  const card = (x, y, w, h, t, fs, on) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" ${on ? `fill="${C.HONEY}" stroke-width="5"` : 'fill="#EFE9DD" stroke-width="3" stroke-dasharray="7 8" opacity=".5"'}/>${signText(t, x + w / 2, y + h / 2 + fs * .36, fs, on ? 1 : .35)}${on ? `<path transform="translate(${x + w - 4} ${y + 4}) scale(.9)" d="M0 -18 L5 -6 L18 -5 L8 3 L12 16 L0 9 L-12 16 L-8 3 L-18 -5 L-5 -6Z" fill="#fff" stroke-width="3"/>` : ''}`;
+  return signPic(card(8, 6, 180, 94, 'MAX', 64, max) + card(214, 40, 96, 60, 'min', 36, !max));
+}
 export const svgIcon = (d, w = 36) => `<svg aria-hidden="true" width="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 export const I = {
   home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10', sound: 'M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12', mute: 'M4 9v6h4l5 4V5L8 9H4zM16.5 9.5l5 5M21.5 9.5l-5 5',
