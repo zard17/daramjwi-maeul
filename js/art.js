@@ -90,7 +90,7 @@ export const room = (wall = '#FBE9C8', floor = '#E7BE8C', y = 548, sw = 4, extra
 export const meadow = (sky = '#CFEAF5') => wide(band(sky) + cloud(-250, 170, .9) + cloud(1130, 130) + hill('M0 560 Q300 510 600 550 T1024 530', '#8CC66B') + trees([[-70, 505, 1.1], [-215, 520, 1.5], [1090, 480, 1.2], [1240, 490, 1.5]]));
 export const svgIcon = (d, w = 36) => `<svg aria-hidden="true" width="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 export const I = {
-  home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10', sound: 'M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12',
+  home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10', sound: 'M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12', mute: 'M4 9v6h4l5 4V5L8 9H4zM16.5 9.5l5 5M21.5 9.5l-5 5',
   arrow: 'M5 12h14M13 6l6 6-6 6', lock: 'M7 11h10a2 2 0 012 2v5a2 2 0 01-2 2H7a2 2 0 01-2-2v-5a2 2 0 012-2zM8 11V8a4 4 0 018 0v3',
   book: 'M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4zM9 4v16M14.5 9l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z', check: 'M5 13l4 4L19 7', back: 'M19 12H5M11 6l-6 6 6 6',
 };

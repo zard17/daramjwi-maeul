@@ -1,6 +1,6 @@
 // 마을 고르기(앱 첫 화면)와 글자뜰 "아는 글자 찾기".
 import * as art from './art.js';
-import { speak, hasKorean } from './speech.js';
+import { speak, hush, hasKorean } from './speech.js';
 import * as store from './store.js';
 import { makeRng } from './rng.js';
 import { VILLAGES, villageById, ready } from './games/index.js';
@@ -30,11 +30,21 @@ export function town(root, nav) {
   root.innerHTML = `<div class="scr" style="background:#FFE9A8"><div class="col">
 ${art.wide(art.hill('M0 600 Q300 540 600 590 T1024 570', '#8CC66B') + art.cloud(-200, 110) + art.cloud(1120, 90, .9) + art.trees([[-120, 540, 1.3], [1150, 520, 1.4]]))}
 <div class="pill abs" style="left:28px;top:22px">다람쥐 마을</div>
+<button class="round" data-el="voice" style="position:absolute;right:28px;top:20px;width:96px;height:96px"></button>
 ${VILLAGES.map((v, i) => card(v, x0 + i * (cw + gap))).join('')}
 <div class="abs" style="left:36px;top:590px;pointer-events:none">${art.bori(130)}</div>
 ${bubble(176, 640, 300, '어느 마을로 갈까?')}
 <div class="abs" style="right:40px;top:612px" aria-hidden="true">${art.bird(110)}</div>
 </div></div>`;
+  // 조용히 버튼: 기차나 식당에서 목소리를 바로 끈다(보호자 화면의 목소리와 같은 스위치). 끄면 듣는 문제가 그림 문제로 바뀐다
+  const voice = root.querySelector('[data-el="voice"]'), on = () => store.state.settings.voice;   // 다른 기기에서 모두 지우면 settings가 새것으로 바뀌므로 잡아 두지 않는다
+  const paint = () => { voice.innerHTML = art.svgIcon(on() ? art.I.sound : art.I.mute, 56); voice.style.background = on() ? C.HONEY : '#fff'; voice.setAttribute('aria-label', on() ? '목소리 켜짐. 누르면 조용해져요' : '목소리 꺼짐. 누르면 다시 말해요'); };
+  paint();
+  voice.addEventListener('click', () => {
+    store.state.settings.voice = !on(); store.save(); paint();
+    voice.classList.remove('pop'); void voice.offsetWidth; voice.classList.add('pop');
+    if (on()) speak('어느 마을로 갈까?'); else hush();
+  });
   speak('어느 마을로 갈까?');
   root.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => {
     const v = b.dataset.v; store.state.village = v; store.save();
