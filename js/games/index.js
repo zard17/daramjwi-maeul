@@ -28,6 +28,7 @@ import route from './route.js';
 import floors from './floors.js';
 import build from './build.js';
 import wpair from './wpair.js';
+import errand from './errand.js';
 import clap from './clap.js';
 import wsplit from './wsplit.js';
 import samech from './samech.js';
@@ -41,7 +42,7 @@ import { roundDone } from '../hangul.js';
 
 export const GAMES = [count, more, sequence, match, rods, split, onemore, addsub, shape, mirror, shadow, diff, hidden,
   weigh, length, order, pattern, missing, sudoku, sort, memory, blocks, views, floors, maze, route, build,
-  wpair, clap, wsplit, samech, swap, make, table, alike,
+  wpair, errand, clap, wsplit, samech, swap, make, table, alike,
   shellword, treasure];
 export const byId = id => GAMES.find(g => g.id === id);
 // 마을: 숫자숲(수학), 글자뜰(한글), 영어섬(영어). 놀이터(zone)는 v로 마을에 속한다.
