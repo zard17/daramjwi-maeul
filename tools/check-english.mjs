@@ -62,6 +62,7 @@ for (const ears of [true, false]) for (let stage = 1; stage <= 5; stage++) {
     const p = makeGap(stage, rng, ears), all = tokens(p.s), want = all[p.gap]?.[0], t = `${p.gap}:${text(p.s)}`; seen[t] = (seen[t] || 0) + 1; slots[p.at]++;
     need(p.options.length === 3 && new Set(p.options).size === 3 && p.options[p.at] === want, `${stage}단계 빈칸 ${t} ${p.options}: 보기`);
     need(p.heard === (ears && stage > 3), `${stage}단계 빈칸: 듣기 여부`);
+    need(!p.heard || p.options.every(x => x === want || !all.some(a => a[0].toLowerCase() === x)), `${t} ${p.options}: 오답이 들은 문장에 있음`);
     need(!(p.options.includes('red') && p.options.includes('green')), `${t}: 빨강과 초록`);
     need(!p.options.some(x => x !== want && alike(x, want)), `${t} ${p.options}: 정답과 헷갈리는 낱말`);
   }
