@@ -1,6 +1,6 @@
 # 다람쥐 마을 — 놀이 만드는 법
 
-앱 안에 마을이 셋 있다: **숫자숲**(수학, 놀이 27개), **글자뜰**(한글, 놀이 9개), **영어섬**(영어 읽기, 놀이 2개). 첫 화면(`js/town.js`)에서 고른다.
+앱 안에 마을이 셋 있다: **숫자숲**(수학, 놀이 27개), **글자뜰**(한글, 놀이 9개), **영어섬**(영어 읽기, 놀이 3개). 첫 화면(`js/town.js`)에서 고른다.
 놀이터(zone)는 `games/index.js`의 `ZONES`에서 `v: 'han'`으로 글자뜰에 속한다.
 
 빌드 없는 정적 웹앱이다 (바닐라 JS ES module + inline SVG, 외부 라이브러리 없음).
@@ -121,6 +121,6 @@ export default {
 - 소리(`js/speech.js`): `speakEn(text)`는 영어 원어민 음성으로만 말한다. `hasEnglish()`가 false면(음성 없음, 목록을 아직 모름, 목소리 끔) 듣기 버튼과 듣기 놀이를 보이지 않는다. 음성 목록이 늦게 오면 `onVoices(fn)`이 알려 준다(그만 듣는 함수를 돌려준다).
 - 기록: `generate`가 돌려주는 문제에 `skill`(스킬 id), `item`(문항 id), `mode`(`'read'` 또는 `'listen'`)를 넣으면 엔진이 맞혔을 때 `store.recordSkill`로 남긴다. 스킬 상태는 `store.skillState(skill)`.
 - 낱말(`js/english/words.js`): `pickWord(stage, rng)`(정답 낱말), `pickOptions(w, stage, rng)`(규칙에 맞는 오답을 섞은 보기), `parts(w)`(첫소리·모음·끝소리), `ko(w)`(뜻), `skillOf(w)`, `pic(w, size)`. 새 그림은 `js/english/pics.js`. 고친 뒤 `node --experimental-default-type=module tools/check-english.mjs`.
-- 문장(`js/english/sentences.js`): `makeSentence(stage, rng)`(문장과 장면 셋), `tokens(s)`, `text(s)`, `koOf(s)`. 장면 그림은 `js/english/scenes.js`의 `scene(s, size)`.
-- 읽기 놀이가 함께 쓰는 것(`js/english/read.js`): `earButton(text, api, x, y)`(조개 듣기 버튼), `listenAndPut(box, api, answer)`(보기 그림을 눌러 듣고, 담을 곳을 눌러 답하기), `paint(el, on)`(힌트로 칠하기), `BEACH`(배경).
-- 놀이: shellword(조개 단어 찾기), treasure(보리의 보물 지도). 단계표는 각 파일 머리 주석. 보호자 화면의 읽기 기록은 `js/english/report.js`.
+- 문장(`js/english/sentences.js`): `makeSentence(stage, rng)`(문장과 장면 셋), `tokens(s)`, `text(s)`, `koOf(s)`, `makeGap(stage, rng, ears)`(문장의 빈칸과 낱말 보기 셋. `ears`가 false면 모두 그림을 보고 채운다). 장면 그림은 `js/english/scenes.js`의 `scene(s, size)`.
+- 읽기 놀이가 함께 쓰는 것(`js/english/read.js`): `earButton(text, api, x, y, { help })`(조개 듣기 버튼. 소리가 곧 문제면 `help: false`), `listenAndPut(box, api, answer)`(보기 그림을 눌러 듣고, 담을 곳을 눌러 답하기), `paint(el, on)`(힌트로 칠하기), `BEACH`(배경).
+- 놀이: shellword(조개 단어 찾기), bridge(낱말 다리), treasure(보리의 보물 지도). 단계표는 각 파일 머리 주석. 보호자 화면의 읽기 기록은 `js/english/report.js`.
