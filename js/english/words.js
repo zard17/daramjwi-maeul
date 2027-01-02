@@ -9,15 +9,15 @@ import EN_PICS from './pics.js';
 // 읽기 쉬운 낱말과 그 나이에 아는 낱말은 다를 수 있어, 철자 순서는 지키되 익숙한 낱말을 더 자주 낸다. 근거는 docs/ENGLISH_PLAN.md 9장.
 // 뜻 뒤의 *: 어린이 영어 단어장에 있는 익숙한 낱말(세 배 자주). -: 아이에게 낯선 낱말(정답으로 내지 않고, 다른 짝이 없을 때만 오답으로).
 const LIST = {
-  1: { 'cvc.a': 'cat:고양이* hat:모자* bat:박쥐* can:통조림 cap:야구 모자* map:지도* man:아저씨* bag:가방* ham:햄 jam:잼* tag:이름표- fan:선풍기 pan:프라이팬' },
+  1: { 'cvc.a': 'cat:고양이* hat:모자* bat:박쥐* can:통조림 cap:야구 모자* map:지도* man:아저씨* bag:가방* ham:햄 jam:잼* tag:이름표- fan:선풍기 pan:프라이팬 dad:아빠* mat:매트* van:승합차 pad:메모장' },
   2: { 'cvc.i': 'pig:돼지* wig:가발- fin:상어 지느러미- pin:핀 bin:쓰레기통 lip:입술 lid:뚜껑 zip:지퍼', 'cvc.o': 'dog:개* log:통나무- dot:점- pot:냄비 box:상자* fox:여우 mop:대걸레- top:팽이' },
   3: { 'cvc.a': 'rat:쥐-', 'cvc.e': 'hen:암탉 pen:펜* net:그물* jet:비행기 leg:다리*', 'cvc.u': 'bug:벌레 rug:깔개* mug:머그잔 sun:해* bun:빵- sub:잠수함- tub:욕조 nut:도토리 hut:오두막 cup:컵* bus:버스*' },
   4: { digraph: 'ship:배* fish:물고기* dish:접시 shell:조개껍데기* shop:가게* bell:종* duck:오리* sock:양말* rock:바위* lock:자물쇠 ring:반지* king:왕*', blend: 'truck:트럭* clock:시계* flag:깃발* frog:개구리* sled:썰매- drum:북* plum:자두- nest:둥지* hand:손* sand:모래* vest:조끼-', 'cvc.i': 'kid:아이', 'cvc.e': 'bed:침대*' },
 };
 // 뜻이 같아 글자뜰 그림을 그대로 쓰는 낱말
-const SAME = { hat: '모자', bag: '가방', map: '지도', dog: '개', fox: '여우', sun: '해', bus: '버스', duck: '오리', plum: '자두', frog: '개구리', hand: '손', kid: '아이' };
+const SAME = { hat: '모자', bag: '가방', map: '지도', dog: '개', fox: '여우', sun: '해', bus: '버스', duck: '오리', plum: '자두', frog: '개구리', hand: '손', kid: '아이', dad: '아빠' };
 // 그림만 보면 서로 바꿔 불러도 되는 낱말. 한 문제의 보기에 함께 넣지 않는다.
-const ALIKE = ['hat cap', 'pan pot lid', 'kid man', 'mug cup', 'fin fish', 'ship sub', 'truck bus', 'bag box'].map(s => s.split(' '));
+const ALIKE = ['hat cap', 'pan pot lid', 'kid man dad', 'mug cup', 'fin fish', 'ship sub', 'truck bus van', 'mat rug', 'bag box'].map(s => s.split(' '));
 
 // 듣기 버튼이 조개 그림이라, 정답으로 내면 글 옆에 정답 그림이 있게 된다. 오답으로만 쓴다.
 const EAR = 'shell';
