@@ -163,7 +163,7 @@ export default {
           : (same ? '맞아! 적은 쪽이 더 가벼워!' : `맞아! ${josa(nameOf(ans.kind), '이', '가')} 더 가벼워!`));
       });
       api.setHint(() => { sc.arrows(side(p.heavy)); sc.to(side(p.heavy), 5, 1300); api.say(p.ask === 'heavy' ? '무거운 쪽은 아래로 내려가. 어느 접시가 내려갔을까?' : '가벼운 쪽은 위로 올라가. 어느 접시가 올라갔을까?'); });
-      api.say(p.ask === 'heavy' ? '어느 쪽이 더 무거울까?' : '어느 쪽이 더 가벼울까?');
+      api.say(p.ask === 'heavy' ? '어느 쪽이 더 무거울까?' : '어느 쪽이 더 가벼울까?', { pic: art.maxMin(p.ask === 'heavy') });
     }
 
     if (p.type === 'infer') {
@@ -182,7 +182,7 @@ export default {
         scales.forEach((sc, i) => { const s = p.scenes[i]; sc.arrows(side(s.heavy)); sc.ring(s.left === mid ? 'L' : 'R'); });
         api.say(`두 번 다 나온 상자를 봐. 그 상자보다 더 ${word} 상자가 있어!`);
       });
-      api.say(`저울로 두 번 쟀어. 가장 ${word} 상자는 무엇일까?`);
+      api.say(`저울로 두 번 쟀어. 가장 ${word} 상자는 무엇일까?`, { pic: art.maxMin(p.ask === 'heavy') });
     }
 
     if (p.type === 'balance') {

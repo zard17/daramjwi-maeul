@@ -7,6 +7,7 @@
 // 규칙: 떠 있는 블록 없음(위에 블록이 있으면 아래에도 있다), 기둥 맨 위 블록의 윗면은 온전히 보임,
 //       블록 옆 빈칸에 안 보이는 블록이 더 숨을 자리가 없음 → 그림만 보고 답이 하나로 정해진다.
 //       (1~3단계는 한 줄짜리라 블록이 모두 보인다. 4·5단계 모양에 이 검사를 한다.)
+// 소리 없이도 알 수 있게: 2단계는 말풍선에 MAX/min, 나머지는 "1층 [?]개", "[?]층" 표시를 보여 주고, 묻는 층이나 꼭대기에 화살표와 표를 붙인다.
 // 블록 [i, j, k]: i 오른쪽 앞, j 왼쪽 앞, k 위.
 import * as art from '../art.js';
 import { h, choices, COUNT_ADJ } from '../ui.js';
@@ -15,6 +16,7 @@ const { C } = art;
 const G = 3, FACES = ['top', 'left', 'right'], NB = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const PAL = [['#FFE0A0', C.HONEY, '#D98A32'], ['#D6EEF9', C.SKY, '#4E9CC4']];
 const LAYER = [['#FFE0A0', C.HONEY, '#D98A32'], ['#D6EEF9', C.SKY, '#4E9CC4'], ['#FFD9C6', C.APRI, '#D9794F'], ['#CFEBC4', '#8CC66B', C.LEAF], ['#EBD9F5', '#C9A3E0', '#9A6CB8'], ['#FFDCE5', '#F5A3B8', '#D9708C']];   // 6층까지 (1단계 탑)
+const PLAIN = ['#fff', '#F6F2EA', '#E6DFD2'];   // 묻지 않는 층
 const ORD = ['첫째', '둘째', '셋째'];
 
 export const order = cubes => [...cubes].sort((p, q) => p[2] - q[2] || (p[0] + p[1]) - (q[0] + q[1]) || p[0] - q[0]);
@@ -148,7 +150,7 @@ export default {
         p.towers.forEach((n, t) => { for (let k = 0; k < n; k++) later(() => btns[t].querySelector('[data-el="num"]').insertAdjacentHTML('beforeend', `<g><circle cx="100" cy="${Y0 - k * a}" r="18" fill="#fff" stroke-width="3"/><text x="100" y="${Y0 + 8 - k * a}" text-anchor="middle" font-size="24" fill="${C.INK}" stroke="none">${k + 1}</text></g>`), 400 + at++ * 380); });
         api.say('탑마다 아래부터 세어 볼게. 일 층, 이 층…');
       });
-      api.say(`가장 ${hi ? '높은' : '낮은'} 탑은 어느 것일까? 탑을 눌러 봐!`);
+      api.say(`가장 ${hi ? '높은' : '낮은'} 탑은 어느 것일까? 탑을 눌러 봐!`, { pic: art.maxMin(hi) });
       return stop;
     }
 
@@ -162,7 +164,7 @@ export default {
     const ox = Math.round((p.banded ? 470 : 512) - (minX + maxX) / 2), oy = Math.round(330 - (minY + maxY) / 2);
     const base = [...new Map(pts.map(q => [`${q.i},${q.j}`, q])).values()];
     const shadow = base.map(q => { const y = (q.i + q.j) * b + a + 8; return `<polygon points="${q.x},${y - b - 4} ${q.x + a + 8},${y} ${q.x},${y + b + 4} ${q.x - a - 8},${y}" fill="rgba(59,42,32,.2)" stroke="none"/>`; }).join('');
-    const cubesOf = (k, band) => pts.filter(q => q.k === k).map(q => art.isoCube(q.x, q.y, a, b, a, ...(band ? LAYER[k] : PAL[(q.i + q.j + q.k) % 2]))).join('');
+    const cubesOf = (k, band) => pts.filter(q => q.k === k).map(q => art.isoCube(q.x, q.y, a, b, a, ...(band ? LAYER[k] : p.kind === 'layer' ? (k === p.floor - 1 ? PAL[0] : PLAIN) : PAL[(q.i + q.j + q.k) % 2]))).join('');
     el.innerHTML = `${BG()}
 <svg role="img" aria-label="쌓기나무로 쌓은 모양" width="1024" height="768" viewBox="0 0 1024 768" style="position:absolute;left:0;top:0;pointer-events:none" stroke="${C.INK}" stroke-width="4" stroke-linejoin="round"><g transform="translate(${ox} ${oy})">
 ${shadow}
@@ -175,12 +177,20 @@ ${layers.map(k => `<g data-badges="${k}" style="transition:transform .5s"></g>`)
       const x = 850, y0 = 330 + (L * 52) / 2;
       el.querySelector('[data-el="legend"]').innerHTML = layers.map(k => { const y = y0 - (k + 1) * 52, on = p.kind === 'layer' && p.floor === k + 1; return `<g><rect x="${x - 62}" y="${y}" width="124" height="46" rx="12" fill="${LAYER[k][1]}" stroke-width="${on ? 6 : 3}"/><text x="${x}" y="${y + 32}" text-anchor="middle" font-size="26" fill="${C.INK}" stroke="none">${k + 1}층</text>${on ? `<path d="M${x - 104} ${y + 23} h22 m-10 -9 l10 9 l-10 9" fill="none" stroke="${C.BERRY}" stroke-width="5" stroke-linecap="round"/>` : ''}</g>`; }).join('');
     }
+    // 무엇을 묻는지 가리키는 화살표와 표: 묻는 층 옆에 "1층", 가장 높은 꼭대기 옆에 "?층". 힌트가 나오면 층 색 안내로 바뀐다
+    function tag() {
+      const cands = p.kind === 'layer' ? [{ x: maxX, y: Math.max(...pts.filter(q => q.k === p.floor - 1).map(q => q.y)) + b + a - 36, d: 1 }]
+        : pts.filter(q => q.k === L - 1).flatMap(q => [1, -1].map(d => ({ x: q.x + d * a, y: q.y + a * .2, d })));
+      const clash = t => pts.filter(q => Math.abs(q.x - (t.x + t.d * 109)) < a + 89 && q.y + b + a > t.y - 32 && q.y - b < t.y + 32).length;   // 표가 블록을 가리는 수
+      const t = cands.reduce((m, c) => (clash(c) < clash(m) ? c : m)), x = ox + t.x + t.d * 20, y = oy + t.y;
+      el.querySelector('[data-el="legend"]').innerHTML = `<path transform="translate(${x + t.d * 26} ${y}) scale(${t.d} 1)" d="M24 -8 H2 V-18 L-22 0 L2 18 V8 H24Z" fill="${C.BERRY}"/><rect x="${x + t.d * 120 - 58}" y="${y - 32}" width="116" height="64" rx="16" fill="${C.HONEY}"/>${art.signText(p.kind === 'layer' ? `${p.floor}층` : '?층', x + t.d * 120, y + 15, 42)}`;
+    }
     const band = () => { layers.forEach(k => { layer(k).innerHTML = cubesOf(k, true); }); legend(); };
     function spread(fade) {   // 층을 한 층씩 띄운다. fade(k) → 흐리게 할 층
       layers.forEach(k => { const t = `translate(0px, ${-k * LIFT}px)`; layer(k).style.transform = t; badges(k).style.transform = t; layer(k).style.opacity = fade(k) ? '.25' : '1'; badges(k).innerHTML = ''; });
     }
     const badge = (q, text) => `<g><circle cx="${q.x}" cy="${q.y}" r="${Math.min(19, a * .36)}" fill="#fff" stroke-width="3"/><text x="${q.x}" y="${q.y + 8}" text-anchor="middle" font-size="${Math.min(24, a * .46)}" fill="${C.INK}" stroke="none">${text}</text></g>`;
-    if (p.banded) legend();
+    if (p.banded) legend(); else if (p.kind !== 'total') tag();
 
     const ctl = choices(el, p.options.map(v => ({ value: v, html: String(v), label: `${v}` })), (v) => {
       if (v === p.answer) {
@@ -211,7 +221,10 @@ ${layers.map(k => `<g data-badges="${k}" style="transition:transform .5s"></g>`)
         api.say('층마다 띄워서 따로 세어 볼게. 다 세면 모두 더해 봐!');
       }
     });
-    api.say(p.kind === 'top' ? (p.single ? '이 탑은 몇 층일까?' : '가장 높은 곳은 몇 층일까?') : p.kind === 'layer' ? (p.hidden ? '숨은 블록도 있어. 1층에 있는 블록은 몇 개일까?' : `${p.floor}층에 있는 블록은 몇 개일까?`) : '3층까지 쌓았어. 쌓기나무는 모두 몇 개일까?');
+    const pic = art.signPic(p.kind === 'top' ? art.signBlank(88) + art.signText('층', 208, 72, 60)
+      : p.kind === 'layer' ? art.signText(`${p.floor}층`, 74, 72, 60) + art.signBlank(156) + art.signText('개', 272, 70, 52)
+        : art.signBlank(88) + art.signText('개', 208, 72, 60));
+    api.say(p.kind === 'top' ? (p.single ? '이 탑은 몇 층일까?' : '가장 높은 곳은 몇 층일까?') : p.kind === 'layer' ? (p.hidden ? '숨은 블록도 있어. 1층에 있는 블록은 몇 개일까?' : `${p.floor}층에 있는 블록은 몇 개일까?`) : '3층까지 쌓았어. 쌓기나무는 모두 몇 개일까?', { pic });
     return stop;
   },
 };
