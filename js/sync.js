@@ -8,6 +8,7 @@
 // 합치는 규칙
 //   스티커: 모두 더함(k로 구분) · 끝낸 판: 기기마다 센 수(rd)를 더함 · 오늘 놀이 시간: 기기마다 센 초를 더함
 //   놀이별 단계와 풀던 자리, 낱자 묶음, 설정: 나중에 바뀐 쪽(t). 처음 연결할 때는 바뀐 시각을 모르므로 판 수가 많은 쪽
+//   목소리 켜고 끄기: 기기마다 따로(밖에서 폰을 조용히 해도 집의 아이패드는 그대로)
 //   영어 스킬: 합친 뒤 스킬마다 최근 8개 · 오늘의 놀이에서 끝낸 것: 모두 더함
 //   모두 지우기: 인터넷이 될 때만 한다. 서버의 epoch가 커지고, 자기 epoch가 더 작은 기기는 가진 기록을 버리고 서버 것을 받는다
 //     (연결을 끊었다가 다시 로그인한 기기는 버리지 않고 처음 연결하는 기기처럼 합친다: 끊은 동안 논 것이 사라지지 않게)
@@ -35,7 +36,7 @@ export const mine = s => !s.k || s.k.startsWith(meta.dev + '-');
 
 // ── 바뀐 시각: 저장할 때마다 무엇이 달라졌는지 견줘 t에 적는다
 const parts = () => {
-  const p = { settings: JSON.stringify(state.settings), han: JSON.stringify(state.han) };
+  const p = { settings: JSON.stringify({ ...state.settings, voice: undefined }), han: JSON.stringify(state.han) };
   for (const [id, g] of Object.entries(state.games)) if (g.stage > 1 || g.streak || g.stuck || g.rounds || g.at) p['g.' + id] = JSON.stringify(g);   // 열어 보기만 한 놀이는 바뀐 것이 아니다
   return p;
 };
@@ -120,7 +121,9 @@ function merge(R) {
     if (probed) state.han.probed = true;
     out[k] = { ...state[k], t }; T[k] = t;
   };
+  const { voice } = state.settings;   // 목소리는 이 기기 것을 지키고, 서버의 값도 건드리지 않는다(설정을 통째로 받는 옛 앱이 함께 조용해지지 않게)
   pick('settings', () => false);
+  state.settings.voice = voice; out.settings.voice = R.settings?.voice ?? true;
   pick('han', r => state.han.bundle > r.bundle || (state.han.bundle === r.bundle && (state.han.n || 0) > (r.n || 0)));
   // 스티커: 서버 순서를 먼저, 이 기기에만 있는 것을 뒤에 두고 날짜순(같은 날은 그 순서 그대로)
   for (const s of state.stickers) if (!s.k) s.k = `${meta.dev}-${++meta.n}`;
@@ -212,7 +215,7 @@ export function poll() { if (linked() && navigator.onLine !== false && ['', 'off
 export function soon() { if (!linked()) return; clearTimeout(timer); timer = setTimeout(sync, 800); }
 
 // 이 기기의 기록과, 서버와 맞춘 흔적을 지운다
-function forget() { store.reset(); Object.assign(meta, { fresh: false, back: false, t: {}, rd: {}, log: {} }); seen = parts(); }
+function forget() { const { voice } = state.settings; store.reset(); state.settings.voice = voice; Object.assign(meta, { fresh: false, back: false, t: {}, rd: {}, log: {} }); seen = parts(); }
 // 모두 지우기. 연결돼 있으면 서버와 다른 기기의 기록도 지운다. 서버에서 먼저 지워지지 않으면 아무것도 지우지 않고 까닭을 돌려준다
 // (인터넷이 없을 때 눌러 두었다가 며칠 뒤에 다른 기기의 새 기록까지 지우는 일이 없게). 다 지웠으면 ''
 export async function reset() {
