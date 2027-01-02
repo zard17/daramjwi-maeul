@@ -7,10 +7,12 @@
 // 묶음 1: 자음 3 × 모음 4라 3×4 표는 한 가지(글자 12개 전부). 3단계는 남는 카드를 표 밖 글자로 만들 수 없어
 //   이미 표에 있는 글자를 남는 카드로 쓴다. 4·5단계는 글자 12개가 한 번씩 문제로 나온다.
 // 4단계는 소리로 찾으므로 소리가 같은 ㅐ·ㅔ를 한 표에 함께 넣지 않는다.
+// 소리를 못 낼 때(hasKorean이 false) 4단계는 듣는 대신 말풍선의 그림 낱말(모기 그림 + ?기)로 찾을 글자를 묻는다. 그런 낱말이 있는 글자만 나온다.
 // 낱자 소리는 말하지 않는다. 힌트: 그 칸의 자음 줄과 모음 줄에 색을 칠해 보여 준다(4·5단계는 줄 → 칸으로 좁혀 준다).
 import * as art from '../art.js';
 import { h, josa } from '../ui.js';
-import { join, cons, vows, near, bundle, BUNDLES, saySyl } from '../hangul.js';
+import { join, cons, vows, near, bundle, BUNDLES, saySyl, blankWord, blankPic } from '../hangul.js';
+import { hasKorean } from '../speech.js';
 const { C } = art;
 
 const DIM = { 1: [2, 2, 1], 2: [3, 3, 2], 3: [3, 4, 3], 4: [3, 4, 0], 5: [3, 4, 6] };   // 줄(자음), 칸(모음), 빈칸 수
@@ -71,6 +73,10 @@ export default {
     // 바로 앞 문제들과 답 글자가 같지 않게 다시 뽑는다
     const recent = shown.slice(-(stage >= 4 ? 4 : 2)).map(s => s.t);
     let p = gen(stage, rng); for (let t = 0; t < 20 && recent.includes(p.ans); t++) p = gen(stage, rng);
+    if (stage === 4 && !hasKorean()) {
+      for (let t = 0; t < 200 && (recent.includes(p.ans) || !blankWord(rng, p.ans)); t++) p = gen(stage, rng);
+      const ex = blankWord(rng, p.ans); return ex ? { ...p, ex } : gen(5, rng);
+    }
     return p;
   },
   mount(el, p, api) {
@@ -108,7 +114,7 @@ export default {
 
     // 옆 자리: 4단계 듣기 버튼, 5단계 표 밖 글자 카드(누르면 읽어 준다)
     let side = null;
-    if (stage === 4) side = h(`<button class="round pulse" aria-label="다시 듣기" style="position:absolute;left:800px;top:260px;width:124px;height:124px;background:${C.HONEY}">${art.svgIcon(art.I.sound, 68)}</button>`);
+    if (stage === 4 && !p.ex) side = h(`<button class="round pulse" aria-label="다시 듣기" style="position:absolute;left:800px;top:260px;width:124px;height:124px;background:${C.HONEY}">${art.svgIcon(art.I.sound, 68)}</button>`);
     if (stage === 5) side = h(`<button aria-label="${p.ans} 글자 카드" style="${BOX};left:776px;top:226px;width:172px;height:196px;border-radius:30px;border:4px solid ${C.INK};background:#fff;box-shadow:0 7px 0 rgba(59,42,32,.25);font-size:116px">${p.ans}</button>`);
     if (side) { side.addEventListener('click', () => { saySyl(p.ans); if (stage === 5) pop(side); }); el.append(side); }
 
@@ -168,7 +174,7 @@ export default {
       }
     });
     paint();
-    api.say(stage === 4 ? `잘 들어 봐. ${Q(p.ans)} 글자는 어디 있을까?` : stage === 5 ? `${J(p.ans, '은', '는')} 어느 칸에 들어갈까?` : p.blanks.length > 1 ? '빈칸에 들어갈 글자를 골라 봐!' : '빈칸에 들어갈 글자는 뭘까?');
+    api.say(stage === 4 ? `잘 들어 봐. ${Q(p.ans)} 글자는 어디 있을까?` : stage === 5 ? `${J(p.ans, '은', '는')} 어느 칸에 들어갈까?` : p.blanks.length > 1 ? '빈칸에 들어갈 글자를 골라 봐!' : '빈칸에 들어갈 글자는 뭘까?', p.ex ? { pic: blankPic(p.ex, p.ans) } : {});
     return () => {};
   },
 };

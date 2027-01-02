@@ -16,7 +16,7 @@ export function playRound(root, game, opts) {
   const seen = lastKeys[game.id] ? [lastKeys[game.id]] : [];
   const ROUNDS = game.rounds || ROUND;   // 자유 놀이는 rounds: 1
   // 풀던 판이 있으면 그 자리부터 잇는다(홈으로 나갔거나, 놀이 시간이 끝났거나, 앱을 닫았을 때). fixedStage(점검용)는 기록하지 않는다
-  let idx = opts.fixedStage ? 0 : Math.min(store.game(game.id).at || 0, ROUNDS - 1), cleanup = null, lastSay = '', lastEn = '', lastFirst = '', hint = null, wrongs = 0, helped = false, solved = false, over = false;
+  let idx = opts.fixedStage ? 0 : Math.min(store.game(game.id).at || 0, ROUNDS - 1), cleanup = null, lastSay = '', lastEn = '', lastFirst = '', ask = '', hint = null, wrongs = 0, helped = false, solved = false, over = false;
   root.innerHTML = `<div class="scr">
 <div class="col"><div class="layer" data-el="layer"></div>
 <div class="abs" style="left:22px;top:606px;pointer-events:none">${art.bori(124)}</div>
@@ -36,8 +36,12 @@ export function playRound(root, game, opts) {
 
   // en: 한국어 말 뒤에 영어 음성으로 들려줄 낱말. 말풍선에는 적지 않는다. 문제가 바뀔 때까지 기억해 "다시 듣기"가 함께 되풀이한다.
   // first: 문제를 맞힌 뒤 한국어 말보다 먼저 들려줄 영어. 말풍선에도 함께 적는다.
-  function say(text, { en, first = '' } = {}) {
+  // pic: 말풍선에 글 대신 보여 줄 그림 질문(높이 104 안쪽의 HTML). 문제를 풀 때까지 다른 말을 해도 그림은 남는다(말은 소리로만).
+  function say(text, { en, first = '', pic } = {}) {
     lastSay = text; lastFirst = first; if (en) lastEn = en; const b = $('say'); b.innerHTML = game.maskSay ? text.replace(/‘[^’]*’/g, EAR) : text; speak(text, { en, first });
+    if (pic) ask = pic;
+    b.setAttribute('aria-label', ask && !solved ? `${text.replace(/<[^>]+>/g, ' ')} (다시 듣기)` : '보리 말 다시 듣기');
+    if (ask && !solved) { b.innerHTML = `<span aria-hidden="true" style="display:flex;align-items:center;justify-content:center;gap:10px;height:104px">${ask}</span>`; b.style.fontSize = ''; b.style.padding = '8px 12px'; b.style.bottom = '98px'; return; }
     if (first) b.prepend(h(`<span lang="en">${first}</span>`), /[.!?]$/.test(first) ? ' ' : '! ');
     b.style.fontSize = '31px'; b.style.padding = ''; b.style.bottom = solved ? '130px' : '98px';   // 문제를 풀면 "다음" 버튼이 화면 바닥에서 떨어져 나오도록 말풍선이 자리를 비켜 준다
     if (solved || b.offsetHeight > 124) { b.style.fontSize = '26px'; b.style.padding = '10px 18px'; }
@@ -52,7 +56,7 @@ export function playRound(root, game, opts) {
 
   function start() {
     if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; }
-    wrongs = 0; solved = false; hint = null; helped = false; lastEn = '';
+    wrongs = 0; solved = false; hint = null; helped = false; lastEn = ''; ask = '';
     const layer = $('layer'); layer.innerHTML = ''; $('next').hidden = true;
     const stage = stageNow(); drawBar();
     const api = {

@@ -6,11 +6,14 @@
 //         5단계는 2~3글자 낱말 6개(아기 아이 오이 고기 누나 가구).
 // ㅐ와 ㅔ는 소리가 같아 듣고 가릴 수 없으므로 한 문제의 보기에 함께 넣지 않는다.
 // 낱자 소리는 말하지 않는다. 틀리면 누른 카드의 글자를 읽어 주고("그건 ‘나’야") 찾을 글자를 다시 들려준다.
+// 소리를 못 낼 때(hasKorean이 false)는 1~4단계가 듣는 대신 말풍선의 그림 낱말(모기 그림 + ?기)을 보고 빈 글자를 고르는 문제가 된다.
+//   그런 낱말이 있는 글자만 나온다. 묶음 1의 3단계는 글자가 4개뿐이라 한 판에 같은 글자가 다시 나올 수 있다.
 // 힌트: 그 글자가 든 낱말을 그림과 함께 보여 준다(‘가구’ 할 때 ‘가’). 한 번 더 누르면 정답 카드가 반짝인다.
 //       5단계는 가짜 하나를 치우고 다른 글자 자리에 색을 칠한 뒤 한 글자씩 끊어 읽어 준다.
 import * as art from '../art.js';
 import { h, josa } from '../ui.js';
-import { split, join, vows, syllables, near, words, bundle, BUNDLES, TWINS, ALL, pic, sayWord, saySyl, rude } from '../hangul.js';
+import { split, join, vows, syllables, near, words, bundle, BUNDLES, TWINS, ALL, pic, sayWord, saySyl, rude, blankWord, blankPic } from '../hangul.js';
+import { hasKorean } from '../speech.js';
 const { C } = art;
 
 // 화면에 실제로 나온 문제(mount에서 적는다): 찾을 글자·낱말, 정답 자리, 보기 수
@@ -23,7 +26,7 @@ const twinsOf = v => vows().filter(x => x !== v && isTwin(v, x) && !sameSound(v,
 const fresh = ch => { const s = split(ch), nw = BUNDLES[bundle()]; return nw.c.includes(s.c) || nw.v.includes(s.v); };
 // 찾을 것 고르기: 바로 앞 네 문제와 겹치지 않게, 지금 묶음의 새 낱자가 든 것이 더 자주
 function pickTarget(rng, pool, isNew) {
-  const recent = shown.slice(-4).map(s => s.t);
+  const keep = Math.min(4, pool.length - 1), recent = keep > 0 ? shown.slice(-keep).map(s => s.t) : [];
   let p = pool.filter(x => !recent.includes(x)); if (!p.length) p = pool;
   const nw = p.filter(isNew);
   return rng.pick(nw.length && nw.length < p.length && rng() < 0.5 ? nw : p);
@@ -37,8 +40,9 @@ function place(rng, ans, others) {
 const example = (rng, ch) => { const ws = words().filter(w => w.includes(ch)), long = ws.filter(w => w.length > 1); return (long.length ? rng.pick(long) : ws.length ? rng.pick(ws) : null); };
 
 function genSyl(stage, rng) {
-  const b = bundle(), V = vows();
+  const b = bundle(), V = vows(), quiet = !hasKorean();
   let pool = syllables();
+  if (quiet) pool = pool.filter(ch => blankWord(rng, ch));
   if (stage === 3) pool = pool.filter(ch => twinsOf(split(ch).v).length);
   const t = pickTarget(rng, pool, fresh), s = split(t);
   let others;
@@ -55,7 +59,8 @@ function genSyl(stage, rng) {
     rng.shuffle(V).forEach(add);
     others = vs.map(v => join(s.c, v));
   }
-  return { stage, kind: 'syl', t, options: place(rng, t, others), ex: example(rng, t) };
+  const ex = quiet ? blankWord(rng, t) : example(rng, t);
+  return { stage, kind: 'syl', t, options: place(rng, t, others), ex, ...(quiet && { quiet }) };
 }
 
 const REAL = new Set(ALL.map(x => x.w));
@@ -96,7 +101,7 @@ export default {
     const spk = h(`<button class="round" aria-label="다시 듣기" style="position:absolute;width:108px;height:108px;left:${word ? 560 : 458}px;top:${word ? 150 : 136}px;background:${C.HONEY}">${art.svgIcon(art.I.sound, 60)}</button>`);
     spk.addEventListener('click', () => (word ? sayWord : saySyl)(p.t));
     if (word) el.append(h(`<div style="position:absolute;left:372px;top:118px;width:172px;height:172px;border-radius:28px;background:#fff;border:4px solid ${C.INK};display:flex;align-items:center;justify-content:center">${pic(p.t, 150)}</div>`));
-    el.append(spk);
+    if (hasKorean()) el.append(spk);
     // 글자 카드
     const len = word ? Math.max(...p.options.map(o => o.length)) : 1;
     const cw = word ? 76 * len + 56 : 172, ch = word ? 170 : 196, fs = word ? 76 : 116, gap = word ? 30 : n === 4 ? 30 : 56;
@@ -137,7 +142,7 @@ export default {
       } else api.say(`잘 들어 봐. ${Q(p.t)}!`);
       if (hints > 1 || (!word && !p.ex)) right.classList.add('pulse');
     });
-    api.say(word ? `그림을 봐. ${J(p.t, '은', '는')} 어느 쪽일까?` : `잘 들어 봐. ${Q(p.t)} 글자는 어느 쪽일까?`);
+    api.say(word ? `그림을 봐. ${J(p.t, '은', '는')} 어느 쪽일까?` : `잘 들어 봐. ${Q(p.t)} 글자는 어느 쪽일까?`, p.quiet ? { pic: blankPic(p.ex, p.t) } : {});
     return () => {};
   },
 };
