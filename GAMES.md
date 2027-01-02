@@ -32,6 +32,7 @@ export default {
 |---|---|
 | `api.say(text)` | 보리 말풍선 + 음성(ko-KR, 없으면 자막만). 문제를 낼 때 꼭 한 번 부른다 |
 | `api.say(text, { en })` | 한국어 말 뒤에 `en`을 영어 음성으로 이어 말한다. 말풍선에는 적지 않는다. "다시 듣기"와 `api.wrong`도 문제가 바뀔 때까지 함께 되풀이한다. 듣기 놀이에만 쓴다 |
+| `api.say(text, { pic })` | 말풍선에 글 대신 그림 질문 `pic`(높이 104px 안쪽의 HTML)을 보여 준다. 소리는 `text` 그대로. 문제를 풀 때까지 다른 말을 해도 그림은 남는다. 그림만으로 할 일을 알 수 없는 놀이에 쓴다(예: `sequence.js`). 글자를 묻는 그림은 `hangul.blankPic` |
 | `api.helped()` | 영어 읽기 놀이에서 듣기 버튼으로 도움을 받았음을 알린다. 담이 힌트 버튼은 모든 놀이에서 엔진이 알아서 표시하므로 부르지 않아도 된다. 틀리지 않고 맞혀도 단계를 올리는 3연속에 넣지 않는다. 여러 번 불러도 한 번으로 친다 |
 | `api.correct(text?)` | 문제 해결. 진행 점이 차고 "다음" 버튼이 나온다. 한 문제에 한 번만 유효 |
 | `api.correct(text, { first })` | 맞힌 영어(`first`)를 영어 음성으로 먼저 들려주고 한국어 말을 잇는다. 말풍선에도 "bat! 박쥐를 찾았어!"처럼 함께 적는다. 영어 놀이에만 쓴다 |
@@ -105,7 +106,7 @@ export default {
 ## 글자뜰(한글) 놀이
 
 - 방향과 단계표: `docs/HANGUL_PLAN.md`. 낱자 묶음·낱말·쪼개기/모으기·그림·소리는 모두 `js/hangul.js`에서 가져온다(놀이 파일에 낱말을 적지 않는다).
-  `bundle()`(지금 묶음 1~5), `words(opts)`, `pickWords(rng, n, opts)`, `syllables()`, `cons()`, `vows()`, `near(ch)`, `split/join`, `below(v)`, `pic(w, size)`, `sayWord/saySyl/saySlow`, `common(ch)`, `rude(s)`.
+  `bundle()`(지금 묶음 1~5), `words(opts)`, `pickWords(rng, n, opts)`, `syllables()`, `cons()`, `vows()`, `near(ch)`, `split/join`, `below(v)`, `pic(w, size)`, `sayWord/saySyl/saySlow`, `common(ch)`, `rude(s)`, `blankWord(rng, ch, not)`·`blankPic(w, ch)`(소리 없이 글자를 묻는 그림 낱말).
 - 낱말 그림: `js/words/a1~a4.js` (낱말 → 100×100 SVG 안쪽 마크업). 그림이 없는 낱말은 문제에 나오지 않는다.
 - 낱자의 소리("그", "기역")는 말하지 않는다. 글자와 낱말 단위로만 들려준다.
 - ㅐ와 ㅔ는 소리가 같다. 듣고 고르는 문제의 보기에 함께 넣지 않는다.

@@ -27,6 +27,13 @@ function layout(vals, stage, rng) {
   }));
 }
 
+// 질문 그림(보리 말풍선): 시작하는 돌을 노랗게, 그다음 두 돌을 화살표로 잇는다. 소리 없이도 어디서 시작해 어느 쪽으로 세는지 보인다
+function askPic(seq) {
+  const stone = (x, v, on) => `<circle cx="${x}" cy="52" r="33" fill="${on ? C.HONEY : '#EFE9DD'}" stroke-width="${on ? 5 : 3.5}"/><text x="${x}" y="65" text-anchor="middle" font-family="Jua,sans-serif" font-size="36" fill="${C.INK}" stroke="none">${v}</text>`;
+  const arrow = x => `<path transform="translate(${x} 52)" d="M-16 -7 H-2 V-15 L16 0 L-2 15 V7 H-16Z" fill="${C.BERRY}" stroke-width="3"/>`;
+  return `<svg width="326" height="104" viewBox="0 0 326 104" fill="none" stroke="${C.INK}" stroke-linejoin="round">${stone(36, seq[0], true)}${arrow(88)}${stone(140, seq[1])}${arrow(192)}${stone(244, seq[2])}<g fill="${C.INK}" stroke="none"><circle cx="292" cy="52" r="4"/><circle cx="306" cy="52" r="4"/><circle cx="320" cy="52" r="4"/></g></svg>`;
+}
+
 export default {
   id: 'sequence', zone: 'num', name: '수 순서 잇기',
   iconArt: `<path d="M10 36 L24 14 L38 34" stroke="${C.PAPER}" stroke-width="5"/><circle cx="10" cy="36" r="8" fill="${C.HONEY}"/><circle cx="24" cy="14" r="8" fill="${C.HONEY}"/><circle cx="38" cy="34" r="8" fill="#fff"/><g stroke="none" fill="${C.INK}" font-size="11" text-anchor="middle"><text x="10" y="40">1</text><text x="24" y="18">2</text><text x="38" y="38">3</text></g>`,
@@ -58,6 +65,7 @@ export default {
     function tap(s, b) {
       if (api.solved || b.dataset.done) return;
       const want = p.seq[idx];
+      byV.get(first).b.classList.remove('pulse');
       if (s.v !== want) {
         const now = Date.now(); if (s.v === missV && now - missT < 700) return;   // 같은 돌을 빠르게 두 번 누른 것은 오답 한 번으로
         missV = s.v; missT = now;
@@ -82,7 +90,8 @@ export default {
       glowT = setTimeout(() => { if (!b.dataset.done) { b.style.animation = ''; b.style.background = '#EFE9DD'; } }, 5000);
       api.say(idx === 0 ? `${want}부터 시작해. 반짝이는 돌을 눌러 봐!` : `${p.seq[idx - 1]} ${p.back ? '바로 앞의 수는' : '다음은'} ${nj(want, '이야', '야')}. 반짝이는 돌을 눌러 봐!`);
     });
-    api.say(p.back ? `거꾸로 세어 보자! ${first}부터 ${last}까지 차례로 눌러 봐!` : `${first}부터 ${last}까지 차례로 돌을 눌러 길을 이어 줘!`);
+    api.say(p.back ? `거꾸로 세어 보자! ${first}부터 ${last}까지 차례로 눌러 봐!` : `${first}부터 ${last}까지 차례로 돌을 눌러 길을 이어 줘!`, { pic: askPic(p.seq) });
+    byV.get(first).b.classList.add('pulse');   // 시작하는 돌
     return () => { timers.forEach(clearTimeout); clearTimeout(glowT); };
   },
 };

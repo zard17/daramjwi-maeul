@@ -76,6 +76,13 @@ export function pickWords(rng, n, opts = {}) {
   }
   return out;
 }
+// 소리 없이 글자를 묻는 그림: 낱말 그림 옆에 그 글자만 비운 낱말(모기 그림 + ?기). api.say의 pic으로 쓴다.
+// blankWord는 글자 t가 든 두 글자 넘는 낱말을 고른다. not에 든 낱말(화면에 이미 나온 것)은 피하고, 없으면 null. 아기는 "아가"로도 읽을 수 있어 ‘기’를 묻는 데 쓰지 않는다.
+export function blankWord(rng, t, not = []) { const ws = words({ len: [2, 3] }).filter(w => w.includes(t) && !not.includes(w) && !(w === '아기' && t === '기')); return ws.length ? rng.pick(ws) : null; }
+export function blankPic(w, t) {
+  const s = w.length > 2 ? 66 : 84, cell = (ch, q) => `<span style="flex:none;box-sizing:border-box;width:${s}px;height:${s}px;border-radius:18px;border:4px ${q ? 'dashed' : 'solid'} #3B2A20;background:${q ? '#FFC857' : '#fff'};display:flex;align-items:center;justify-content:center;font-size:${Math.round(s * .64)}px;line-height:1">${q ? '?' : ch}</span>`;
+  return pic(w, 98) + [...w].map(ch => cell(ch, ch === t)).join('');
+}
 // 소리: 낱말, 글자 하나, 한 글자씩 끊어 읽기("나, 무")
 export const sayWord = w => speak(w);
 export const saySyl = ch => speak(ch);

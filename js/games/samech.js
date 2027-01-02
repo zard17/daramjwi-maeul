@@ -4,11 +4,14 @@
 //       5) 들은 글자가 여러 번 나옴(2~4번, 모두 찾기. 긴 낱말이 더 잘 나온다)
 // 글자 카드는 답 버튼이라 누르면 바로 답으로 본다(틀린 카드는 흐려지고 다시 눌리지 않는다). 낱말 소리는 그림(스피커 표시)을 눌러 듣는다.
 // 3~5단계는 오른쪽 아래 스피커로 찾을 글자를 다시 듣는다. 5단계는 그 옆 동그라미가 찾은 만큼 채워진다.
+// 소리를 못 낼 때(hasKorean이 false)는 3~5단계가 듣는 대신 말풍선의 그림 낱말(모기 그림 + ?기)로 찾을 글자를 묻는다.
+//   화면에 없는 낱말로 물을 수 있는 글자만 나오고, 그런 글자가 모자란 묶음 1(4개)에서는 5단계도 글자 하나 찾기가 되고, 3~5단계 모두 2단계 문제가 섞인다.
 // 묶음 1: 낱말 8개(글자 9가지). 1단계는 같은 글자가 있는 낱말 짝이 6가지, 5단계는 두 번 넘게 나오는 글자가 4가지(아·기·이·나)뿐이라
 //         같은 글자라도 낱말 묶음이 다르면 다른 문제로 보고, 방금 나온 글자는 피해서 뽑는다. 낱말은 3글자까지만 쓴다.
 import * as art from '../art.js';
 import { josa, COUNT_ADJ } from '../ui.js';
-import { words, pic, near, sayWord, split, join } from '../hangul.js';
+import { words, pic, near, sayWord, split, join, blankWord, blankPic } from '../hangul.js';
+import { hasKorean } from '../speech.js';
 const { C } = art;
 
 const shown = [];                           // 화면에 실제로 나온 찾을 글자 (mount에서 적는다)
@@ -100,7 +103,15 @@ export default {
   generate(stage, rng) {
     const all = words({ len: [1, 3] }), idx = {};
     for (const w of all) for (const ch of new Set(w)) (idx[ch] ||= []).push(w);
-    const p = stage <= 2 ? genCommon(stage, rng, all, idx) : stage <= 4 ? (genHear(stage, rng, all, idx) || genHear(3, rng, all, idx)) : genAll(rng, all, idx);
+    const make = () => stage <= 2 ? genCommon(stage, rng, all, idx) : stage <= 4 ? (genHear(stage, rng, all, idx) || genHear(3, rng, all, idx)) : genAll(rng, all, idx);
+    let p = make();
+    if (stage > 2 && !hasKorean()) {
+      for (let i = 0; i < 60; i++) {
+        p = (i < 30 && make()) || genHear(3, rng, all, idx); if (!p) continue;   // 5단계가 안 되면 글자 하나 찾기(3단계)로
+        const ex = !shown.slice(-4).includes(p.t) && blankWord(rng, p.t, p.words); if (ex) return { ...p, ex };
+      }
+      p = genCommon(2, rng, all, idx);
+    }
     if (!p) throw new Error('samech: 문제를 만들 수 없어');
     return p;
   },
@@ -119,7 +130,7 @@ export default {
       return `<button data-pic="${i}" class="abs" aria-label="${w} 듣기" style="left:${o.x}px;top:${o.y + (S - PS) / 2}px;width:${PS}px;height:${PS}px;padding:0;border:0;background:transparent;border-radius:24px">${pic(w, PS - 8)}<span style="position:absolute;right:-6px;bottom:-6px;width:38px;height:38px;border-radius:50%;background:${C.HONEY};border:3px solid ${C.INK};display:flex;align-items:center;justify-content:center">${art.svgIcon(art.I.sound, 22)}</span></button>`
         + [...w].map((ch, j) => `<button data-ch="${ch}" data-w="${i}" class="abs" aria-label="${w}의 ${j + 1}번째 글자 ${ch}" style="left:${o.x + PS + 22 + j * (S + G)}px;top:${o.y}px;width:${S}px;height:${S}px;padding:0;background:#fff;border:4px solid ${C.INK};border-radius:24px;box-shadow:0 6px 0 rgba(59,42,32,.2);font-size:${F}px;line-height:1;display:flex;align-items:center;justify-content:center">${ch}</button>`).join('');
     }).join('')
-      + (hear ? `<button data-spk class="round abs" aria-label="찾을 글자 다시 듣기" style="position:absolute;left:880px;top:594px;width:120px;height:120px;background:${C.HONEY}">${art.svgIcon(art.I.sound, 62)}</button>` : '')
+      + (hear && !p.ex ? `<button data-spk class="round abs" aria-label="찾을 글자 다시 듣기" style="position:absolute;left:880px;top:594px;width:120px;height:120px;background:${C.HONEY}">${art.svgIcon(art.I.sound, 62)}</button>` : '')
       + (p.mode === 'all' ? `<div class="abs" role="img" data-slots aria-label="찾은 글자 0개, 모두 ${total}개" style="left:${860 - total * 70}px;top:624px;display:flex;gap:10px">${`<span style="width:60px;height:60px;box-sizing:border-box;border-radius:50%;border:4px dashed ${C.INK};background:rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;font-size:40px;line-height:1"></span>`.repeat(total)}</div>` : '');
     const cards = [...el.querySelectorAll('[data-ch]')];
     const unpulse = () => el.querySelectorAll('.pulse').forEach(b => b.classList.remove('pulse'));
@@ -162,7 +173,7 @@ export default {
       api.say(p.mode === 'hear' ? `이 글자가 ‘${t}’야. 눌러 봐!` : found ? '노란 글자를 눌러 봐. 똑같은 글자야!' : '노란 글자를 잘 봐! 똑같이 생긴 글자를 모두 찾아봐.');
     });
     cards.forEach(b => b.classList.add('pulse'));
-    api.say(ask);
+    api.say(ask, p.ex ? { pic: blankPic(p.ex, t) } : {});
     return () => timers.forEach(clearTimeout);
   },
 };
