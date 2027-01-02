@@ -106,7 +106,7 @@ export default {
 ## 글자뜰(한글) 놀이
 
 - 방향과 단계표: `docs/HANGUL_PLAN.md`. 낱자 묶음·낱말·쪼개기/모으기·그림·소리는 모두 `js/hangul.js`에서 가져온다(놀이 파일에 낱말을 적지 않는다).
-  `bundle()`(지금 묶음 1~5), `words(opts)`, `pickWords(rng, n, opts)`, `syllables()`, `cons()`, `vows()`, `near(ch)`, `split/join`, `below(v)`, `pic(w, size)`, `sayWord/saySyl/saySlow`, `common(ch)`, `rude(s)`.
+  `bundle()`(지금 묶음 1~5), `words(opts)`, `pickWords(rng, n, opts)`, `syllables()`, `cons()`, `vows()`, `near(ch)`, `split/join`, `below(v)`, `pic(w, size)`, `sayWord/saySyl/saySlow`, `common(ch)`, `rude(s)`, `blankWord(rng, ch, not)`·`blankPic(w, ch)`(소리 없이 글자를 묻는 그림 낱말).
 - 낱말 그림: `js/words/a1~a4.js` (낱말 → 100×100 SVG 안쪽 마크업). 그림이 없는 낱말은 문제에 나오지 않는다.
 - 낱자의 소리("그", "기역")는 말하지 않는다. 글자와 낱말 단위로만 들려준다.
 - ㅐ와 ㅔ는 소리가 같다. 듣고 고르는 문제의 보기에 함께 넣지 않는다.

@@ -5,7 +5,7 @@
 // 글자 카드는 답 버튼이라 누르면 바로 답으로 본다(틀린 카드는 흐려지고 다시 눌리지 않는다). 낱말 소리는 그림(스피커 표시)을 눌러 듣는다.
 // 3~5단계는 오른쪽 아래 스피커로 찾을 글자를 다시 듣는다. 5단계는 그 옆 동그라미가 찾은 만큼 채워진다.
 // 소리를 못 낼 때(hasKorean이 false)는 3~5단계가 듣는 대신 말풍선의 그림 낱말(모기 그림 + ?기)로 찾을 글자를 묻는다.
-//   화면에 없는 낱말로 물을 수 있는 글자만 나오고, 그런 글자가 모자라면(묶음 1은 4개) 사이사이 2단계 문제를 낸다.
+//   화면에 없는 낱말로 물을 수 있는 글자만 나오고, 그런 글자가 모자란 묶음 1(4개)에서는 5단계도 글자 하나 찾기가 되고, 3~5단계 모두 2단계 문제가 섞인다.
 // 묶음 1: 낱말 8개(글자 9가지). 1단계는 같은 글자가 있는 낱말 짝이 6가지, 5단계는 두 번 넘게 나오는 글자가 4가지(아·기·이·나)뿐이라
 //         같은 글자라도 낱말 묶음이 다르면 다른 문제로 보고, 방금 나온 글자는 피해서 뽑는다. 낱말은 3글자까지만 쓴다.
 import * as art from '../art.js';
@@ -106,7 +106,10 @@ export default {
     const make = () => stage <= 2 ? genCommon(stage, rng, all, idx) : stage <= 4 ? (genHear(stage, rng, all, idx) || genHear(3, rng, all, idx)) : genAll(rng, all, idx);
     let p = make();
     if (stage > 2 && !hasKorean()) {
-      for (let i = 0; i < 40 && p; i++, p = make()) { const ex = !shown.slice(-4).includes(p.t) && blankWord(rng, p.t, p.words); if (ex) return { ...p, ex }; }
+      for (let i = 0; i < 60; i++) {
+        p = (i < 30 && make()) || genHear(3, rng, all, idx); if (!p) continue;   // 5단계가 안 되면 글자 하나 찾기(3단계)로
+        const ex = !shown.slice(-4).includes(p.t) && blankWord(rng, p.t, p.words); if (ex) return { ...p, ex };
+      }
       p = genCommon(2, rng, all, idx);
     }
     if (!p) throw new Error('samech: 문제를 만들 수 없어');
