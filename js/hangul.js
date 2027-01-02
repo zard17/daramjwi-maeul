@@ -76,6 +76,14 @@ export function pickWords(rng, n, opts = {}) {
   }
   return out;
 }
+// 그림만 보면 서로 바꿔 불러도 되거나 소리가 같은 낱말(개·게). 그림을 고르는 한 문제의 보기에 함께 넣지 않는다.
+const ALIKE = ['나 아이 오빠 이마 머리 코', '아버지 아빠 오빠', '나무 소나무', '바다 파도', '새 오리 까치 타조', '차 버스', '개 게'].map(s => s.split(' '));
+export const alike = (a, b) => ALIKE.some(g => g.includes(a) && g.includes(b));
+// "오리 모자"처럼 두 낱말을 이어 읽는 말의 앞말(누구)과 뒷말(무엇). 모두 WORDS에 있는 낱말이다.
+const WHO = '아기 아이 누나 나비 소 모기 어머니 거미 하마 오리 아버지 사자 두더지 여우 타조 개 고래 토끼 아빠 오빠 까치 코끼리 메뚜기 개구리 개미'.split(' ');
+const THING = '비누 바구니 모자 바지 지도 구두 라디오 버스 다리미 사다리 주머니 도마 주스 치마 기차 피아노 우유 휴지 카드 포크 티셔츠 피자 치즈 베개 지우개 그네 케이크'.split(' ');
+export const isWho = w => WHO.includes(w);
+export const isThing = w => THING.includes(w);
 // 소리 없이 글자를 묻는 그림: 낱말 그림 옆에 그 글자만 비운 낱말(모기 그림 + ?기). api.say의 pic으로 쓴다.
 // blankWord는 글자 t가 든 두 글자 넘는 낱말을 고른다. not에 든 낱말(화면에 이미 나온 것)은 피하고, 없으면 null. 아기는 "아가"로도 읽을 수 있어 ‘기’를 묻는 데 쓰지 않는다.
 export function blankWord(rng, t, not = []) { const ws = words({ len: [2, 3] }).filter(w => w.includes(t) && !not.includes(w) && !(w === '아기' && t === '기')); return ws.length ? rng.pick(ws) : null; }
