@@ -37,13 +37,13 @@ ${bubble(176, 640, 300, '어느 마을로 갈까?')}
 <div class="abs" style="right:40px;top:612px" aria-hidden="true">${art.bird(110)}</div>
 </div></div>`;
   // 조용히 버튼: 기차나 식당에서 목소리를 바로 끈다(보호자 화면의 목소리와 같은 스위치). 끄면 듣는 문제가 그림 문제로 바뀐다
-  const voice = root.querySelector('[data-el="voice"]'), set = store.state.settings;
-  const paint = () => { voice.innerHTML = art.svgIcon(set.voice ? art.I.sound : art.I.mute, 56); voice.style.background = set.voice ? C.HONEY : '#fff'; voice.setAttribute('aria-label', set.voice ? '목소리 켜짐. 누르면 조용해져요' : '목소리 꺼짐. 누르면 다시 말해요'); };
+  const voice = root.querySelector('[data-el="voice"]'), on = () => store.state.settings.voice;   // 다른 기기에서 모두 지우면 settings가 새것으로 바뀌므로 잡아 두지 않는다
+  const paint = () => { voice.innerHTML = art.svgIcon(on() ? art.I.sound : art.I.mute, 56); voice.style.background = on() ? C.HONEY : '#fff'; voice.setAttribute('aria-label', on() ? '목소리 켜짐. 누르면 조용해져요' : '목소리 꺼짐. 누르면 다시 말해요'); };
   paint();
   voice.addEventListener('click', () => {
-    set.voice = !set.voice; store.save(); paint();
+    store.state.settings.voice = !on(); store.save(); paint();
     voice.classList.remove('pop'); void voice.offsetWidth; voice.classList.add('pop');
-    if (set.voice) speak('어느 마을로 갈까?'); else hush();
+    if (on()) speak('어느 마을로 갈까?'); else hush();
   });
   speak('어느 마을로 갈까?');
   root.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => {

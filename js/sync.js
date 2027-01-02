@@ -215,7 +215,7 @@ export function poll() { if (linked() && navigator.onLine !== false && ['', 'off
 export function soon() { if (!linked()) return; clearTimeout(timer); timer = setTimeout(sync, 800); }
 
 // 이 기기의 기록과, 서버와 맞춘 흔적을 지운다
-function forget() { store.reset(); Object.assign(meta, { fresh: false, back: false, t: {}, rd: {}, log: {} }); seen = parts(); }
+function forget() { const { voice } = state.settings; store.reset(); state.settings.voice = voice; Object.assign(meta, { fresh: false, back: false, t: {}, rd: {}, log: {} }); seen = parts(); }
 // 모두 지우기. 연결돼 있으면 서버와 다른 기기의 기록도 지운다. 서버에서 먼저 지워지지 않으면 아무것도 지우지 않고 까닭을 돌려준다
 // (인터넷이 없을 때 눌러 두었다가 며칠 뒤에 다른 기기의 새 기록까지 지우는 일이 없게). 다 지웠으면 ''
 export async function reset() {
